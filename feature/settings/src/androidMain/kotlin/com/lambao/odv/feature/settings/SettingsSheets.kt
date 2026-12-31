@@ -11,6 +11,7 @@ import com.lambao.odv.core.domain.model.AutoLockDelay
 import com.lambao.odv.core.domain.model.PdfReadingStyle
 import com.lambao.odv.core.domain.model.PlayMode
 import com.lambao.odv.core.domain.model.ResumeBehavior
+import com.lambao.odv.core.domain.model.ShortRepeat
 import com.lambao.odv.core.domain.model.ThemeMode
 import com.lambao.odv.core.domain.model.VideoFit
 import com.lambao.odv.core.domain.model.VideoSettingOptions
@@ -46,6 +47,11 @@ internal fun SettingsSheets(state: SettingsState, onIntent: (SettingsIntent) -> 
         )
         SettingsSheet.CacheLimit -> CacheLimitSheet(state.cacheLimitGb, onIntent)
         SettingsSheet.ShortMax -> ShortMaxSheet(state.shortMaxMinutes, onIntent)
+        SettingsSheet.ShortRepeat -> ChoiceSheet(
+            stringResource(R.string.settings_short_repeat),
+            onIntent,
+            ShortRepeat.entries.map { Choice(it.label(), it == state.shortRepeat, { onIntent(SettingsIntent.SelectShortRepeat(it)) }) },
+        )
         SettingsSheet.SecretExpiry -> SecretExpirySheet(state.secretExpiryEpochDay, onIntent)
         SettingsSheet.CacheShares -> CacheSharesSheet(state.cacheShares, state.cacheLimitGb, onIntent)
         SettingsSheet.SeekStep -> ChoiceSheet(

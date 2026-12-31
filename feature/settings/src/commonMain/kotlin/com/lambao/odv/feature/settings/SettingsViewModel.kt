@@ -120,6 +120,7 @@ class SettingsViewModel(
         settings.autoNextCountdown.bindToState { copy(autoNextCountdown = it) }
         settings.videoResumeBehavior.bindToState { copy(videoResumeBehavior = it) }
         settings.shortMaxMinutes.bindToState { copy(shortMaxMinutes = it) }
+        settings.shortRepeat.bindToState { copy(shortRepeat = it) }
         settings.pdfReadingStyle.bindToState { copy(pdfReadingStyle = it) }
         player.playMode.bindToState { copy(playMode = it) }
     }
@@ -218,6 +219,7 @@ class SettingsViewModel(
             is SettingsIntent.SelectSeekStep -> choose { settings.setSeekStepSeconds(intent.seconds) }
             // O6: nháp nằm trong bảng, chỉ ghi khi bấm "Áp dụng" (cùng kiểu bảng Giới hạn tối đa).
             is SettingsIntent.ApplyShortMax -> choose { settings.setShortMaxMinutes(intent.minutes) }
+            is SettingsIntent.SelectShortRepeat -> choose { settings.setShortRepeat(intent.repeat) }
             is SettingsIntent.SelectSpeed -> choose { settings.setDefaultSpeed(intent.speed) }
             is SettingsIntent.SelectVideoFit -> choose { settings.setDefaultVideoFit(intent.fit) }
             is SettingsIntent.SelectOrientation -> choose { settings.setOpenVideoLandscape(intent.landscape) }

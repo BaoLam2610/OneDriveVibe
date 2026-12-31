@@ -24,6 +24,17 @@ data class ConnectionInfo(
 enum class PdfReadingStyle { Vertical, Horizontal }
 
 /**
+ * Việc xảy ra khi video ở tab Short phát hết (CD-14, SV-05): lặp mãi, hoặc phát đủ [playLimit] lần rồi sang video kế tiếp. [playLimit] là
+ * **tổng** số lần phát, tính cả lần đầu; null là không giới hạn. Mặc định [Forever].
+ */
+enum class ShortRepeat(val playLimit: Int?) {
+    Forever(null),
+    Once(1),
+    Twice(2),
+    Thrice(3),
+}
+
+/**
  * Các lựa chọn cố định của nhóm Video trong Cài đặt (CD mục Video). Nằm ở domain vì cả Cài đặt (liệt kê lựa chọn) lẫn màn xem
  * video (đọc giá trị) cùng dùng, và luật "chỉ nhận giá trị nằm trong danh sách" thuộc về nghiệp vụ.
  */

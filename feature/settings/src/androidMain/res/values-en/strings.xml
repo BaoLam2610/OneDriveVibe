@@ -63,6 +63,11 @@
     <string name="settings_short_max">Short max length</string>
     <string name="settings_short_max_hint">Only videos up to this length appear in the Short tab.</string>
     <string name="settings_short_max_desc">Max length, %1$d minutes</string>
+    <string name="settings_short_repeat">When a Short ends</string>
+    <string name="settings_short_repeat_forever">Keep looping</string>
+    <string name="settings_short_repeat_once">Play once, then next</string>
+    <string name="settings_short_repeat_twice">Play twice, then next</string>
+    <string name="settings_short_repeat_thrice">Play 3 times, then next</string>
     <string name="settings_default_speed">Default speed</string>
     <string name="settings_default_fit">Default aspect</string>
     <string name="settings_fit_remember">Remember last</string>

@@ -11,6 +11,7 @@ import com.lambao.odv.core.domain.model.MediaKind
 import com.lambao.odv.core.domain.model.PdfReadingStyle
 import com.lambao.odv.core.domain.model.PlayMode
 import com.lambao.odv.core.domain.model.ResumeBehavior
+import com.lambao.odv.core.domain.model.ShortRepeat
 import com.lambao.odv.core.domain.model.ThemeMode
 import com.lambao.odv.core.domain.model.VideoFit
 
@@ -129,6 +130,16 @@ internal fun ResumeBehavior.label(): String = stringResource(
         ResumeBehavior.Ask -> R.string.settings_resume_ask
         ResumeBehavior.Resume -> R.string.settings_resume_always
         ResumeBehavior.StartOver -> R.string.settings_resume_start_over
+    },
+)
+
+@Composable
+internal fun ShortRepeat.label(): String = stringResource(
+    when (this) {
+        ShortRepeat.Forever -> R.string.settings_short_repeat_forever
+        ShortRepeat.Once -> R.string.settings_short_repeat_once
+        ShortRepeat.Twice -> R.string.settings_short_repeat_twice
+        ShortRepeat.Thrice -> R.string.settings_short_repeat_thrice
     },
 )
 

@@ -51,6 +51,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -90,6 +92,8 @@ import com.lambao.odv.core.domain.model.ShortVideo
 import com.lambao.odv.core.media.PlayerFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -186,6 +190,11 @@ private fun BoxScope.ShortsPager(
         if (settled != state.index) currentOnIntent(ShortsIntent.PageSettled(settled))
     }
 
+    // CD-14: phát đủ số lần thì dừng ở cuối để chuyển video. Video cuối danh sách không có gì để chuyển sang (SV-04) nên lặp mãi.
+    // Đặt trước effect nạp video để lượt nạp kế tiếp đã có đúng chế độ lặp.
+    val playLimit = if (settled < ids.lastIndex) state.shortRepeat.playLimit else null
+    LaunchedEffect(controller, playLimit) { controller?.applyPlayLimit(playLimit) }
+
     // Nạp video của trang đang hiện. Cùng video và cùng đợt danh sách thì là quay lại tab: chỉ phát tiếp đúng vị trí (SV-11).
     val currentId = ids.getOrNull(settled)
     val currentVideo = currentId?.let { state.videos[it] }
@@ -220,6 +229,36 @@ private fun BoxScope.ShortsPager(
             if (firstOfGeneration) currentOnIntent(ShortsIntent.RestoreConsumed)
         } else {
             player.resume()
+        }
+    }
+
+    // CD-14: video đã phát đủ số lần thì cuộn mượt sang video kế tiếp. Chờ khi ngón tay còn trên thanh tua hoặc Pager còn đang cuộn: tua lại hay vuốt
+    // đi thì `endedHere`/`settled` đổi và effect này bị hủy. Người dùng đang tạm dừng hoặc video lỗi (SV-14) thì không tự chuyển.
+    var seekTouching by remember { mutableStateOf(false) }
+    val endedHere = controller != null && currentId != null &&
+        controller.endedItemId == currentId && controller.loadedGeneration == state.generation
+    LaunchedEffect(controller, endedHere, settled, playLimit) {
+        val player = controller ?: return@LaunchedEffect
+        if (!endedHere) return@LaunchedEffect
+        if (playLimit == null) {
+            player.replayFromStart()
+            return@LaunchedEffect
+        }
+        while (true) {
+            snapshotFlow {
+                // Kiểm lại endedItemId: chạm phát hoặc tua lại vừa đưa video ra khỏi điểm cuối, trước khi effect này kịp bị hủy.
+                player.endedItemId == currentId && !seekTouching && !autoScrolling && !pagerState.isScrollInProgress && !player.userPaused && player.failure == null
+            }.first { it }
+            shortsLog.i { "[Short][Repeat] đã phát đủ $playLimit lần, sang trang ${settled + 1}" }
+            try {
+                pagerState.animateScrollToPage(settled + 1)
+                return@LaunchedEffect
+            } catch (e: CancellationException) {
+                // Effect bị hủy thì thoát; còn lại là ngón tay chạm vào giữa lúc cuộn: chờ thả tay, vẫn ở video này thì chuyển lại.
+                ensureActive()
+                shortsLog.d { "[Short][Repeat] cuộn sang video kế tiếp bị ngắt, chờ thả tay" }
+                withFrameNanos { }
+            }
         }
     }
 
@@ -320,7 +359,7 @@ private fun BoxScope.ShortsPager(
         // SV-07: thanh tiến độ mỏng sát mép trên thanh đáy; chạm vào thì hiện thanh tua, đang tạm dừng cũng hiện.
         val loaded = controller?.takeIf { it.loadedId == currentId }
         if (loaded != null) {
-            ShortSeek(loaded, Modifier.align(Alignment.BottomCenter))
+            ShortSeek(loaded, seekTouching, { seekTouching = it }, Modifier.align(Alignment.BottomCenter))
         }
 
         // SH6: vòng xáo lại trượt xuống theo ngón tay khi kéo ở video đầu (SV-03).
@@ -555,8 +594,13 @@ private fun ShortInfo(name: String, folder: String, modifier: Modifier = Modifie
  * ([ShortPlayerController.seekTo]), không đổi trạng thái phát/dừng. Giữ yên quá 5 giây thì hủy lần tua ([ODVScrubState]). Thanh nằm trên Pager nên cú vuốt bắt đầu ở đây không làm đổi video.
  */
 @Composable
-private fun ShortSeek(controller: ShortPlayerController, modifier: Modifier = Modifier) {
-    var touching by remember { mutableStateOf(false) }
+private fun ShortSeek(
+    controller: ShortPlayerController,
+    touching: Boolean,
+    onTouchingChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val currentOnTouching by rememberUpdatedState(onTouchingChange)
     val scrub = rememberODVScrubState {
         shortsLog.i { "[Short][Seek] giữ yên thanh tua quá lâu, hủy lần tua" }
         controller.endPreview()
@@ -594,7 +638,7 @@ private fun ShortSeek(controller: ShortPlayerController, modifier: Modifier = Mo
             override fun onTouch(down: Boolean) {
                 if (disposed) return
                 shortsLog.d { "[Short][Seek] ${if (down) "chạm" else "nhả"} qua dải bảo vệ" }
-                touching = down
+                currentOnTouching(down)
             }
 
             override fun onSeek(fraction: Float) {
@@ -615,6 +659,8 @@ private fun ShortSeek(controller: ShortPlayerController, modifier: Modifier = Mo
             if (guard?.target === target) guard.target = null
             // Thanh rời màn giữa lúc kéo (đổi tab, xuống nền, video khác) thì onSeekFinished không bao giờ chạy: bỏ lần kéo, không tua.
             scrub.reset()
+            // Sự kiện nhả tay cũng không tới nữa: đừng để cờ kẹt làm video không tự chuyển (CD-14).
+            currentOnTouching(false)
             controller.clearPreview()
         }
     }
@@ -651,7 +697,7 @@ private fun ShortSeek(controller: ShortPlayerController, modifier: Modifier = Mo
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .observeTouch { isTouching ->
-                    touching = isTouching
+                    currentOnTouching(isTouching)
                     shortsLog.d { "[Short][Seek] ${if (isTouching) "chạm vào thanh tua" else "nhả tay khỏi thanh tua"}" }
                 },
         ) {

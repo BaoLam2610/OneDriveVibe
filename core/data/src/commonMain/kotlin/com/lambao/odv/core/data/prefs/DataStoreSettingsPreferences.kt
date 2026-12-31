@@ -5,6 +5,7 @@ import com.lambao.odv.core.data.PreferenceKeys
 import com.lambao.odv.core.domain.model.MediaKind
 import com.lambao.odv.core.domain.model.PdfReadingStyle
 import com.lambao.odv.core.domain.model.ResumeBehavior
+import com.lambao.odv.core.domain.model.ShortRepeat
 import com.lambao.odv.core.domain.model.ThemeMode
 import com.lambao.odv.core.domain.model.VideoFit
 import com.lambao.odv.core.domain.model.VideoSettingOptions
@@ -72,6 +73,13 @@ internal class DataStoreSettingsPreferences(
     override suspend fun setShortMaxMinutes(minutes: Int) {
         if (minutes !in VideoSettingOptions.SHORT_MIN_MINUTES..VideoSettingOptions.SHORT_MAX_MINUTES) return
         prefs.edit { it[PreferenceKeys.SHORT_MAX_MINUTES] = minutes }
+    }
+
+    override val shortRepeat: Flow<ShortRepeat> =
+        prefs.observeEnum(PreferenceKeys.SHORT_REPEAT, ShortRepeat.Forever, ShortRepeat.entries)
+
+    override suspend fun setShortRepeat(repeat: ShortRepeat) {
+        prefs.edit { it[PreferenceKeys.SHORT_REPEAT] = repeat.name }
     }
 
     override val defaultSpeed: Flow<Float> = prefs.observe { p ->

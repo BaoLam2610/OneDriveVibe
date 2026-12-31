@@ -3,6 +3,7 @@ package com.lambao.odv.core.domain.settings
 import com.lambao.odv.core.domain.model.MediaKind
 import com.lambao.odv.core.domain.model.PdfReadingStyle
 import com.lambao.odv.core.domain.model.ResumeBehavior
+import com.lambao.odv.core.domain.model.ShortRepeat
 import com.lambao.odv.core.domain.model.ThemeMode
 import com.lambao.odv.core.domain.model.VideoFit
 import kotlinx.coroutines.flow.Flow
@@ -68,6 +69,11 @@ interface SettingsPreferences {
     val shortMaxMinutes: Flow<Int>
 
     suspend fun setShortMaxMinutes(minutes: Int)
+
+    /** Khi video ở tab Short phát hết: lặp mãi (mặc định) hoặc phát 1 đến 3 lần rồi sang video kế tiếp (CD-14, SV-05). */
+    val shortRepeat: Flow<ShortRepeat>
+
+    suspend fun setShortRepeat(repeat: ShortRepeat)
 
     /**
      * Khi mở lại video đã xem dở (VD-12, Lát 10): hỏi trước, luôn xem tiếp hoặc luôn phát từ đầu (mặc định hỏi trước). Thay công tắc

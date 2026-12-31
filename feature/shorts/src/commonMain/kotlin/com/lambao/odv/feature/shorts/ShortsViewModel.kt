@@ -6,6 +6,7 @@ import com.lambao.odv.core.domain.model.AccountScope
 import com.lambao.odv.core.domain.usecase.account.ObserveAccountScopeUseCase
 import com.lambao.odv.core.domain.usecase.account.ObserveAccountsUseCase
 import com.lambao.odv.core.domain.usecase.settings.ObserveShortMaxMinutesUseCase
+import com.lambao.odv.core.domain.usecase.settings.ObserveShortRepeatUseCase
 import com.lambao.odv.core.domain.usecase.shorts.GetShortVideoUseCase
 import com.lambao.odv.core.domain.usecase.shorts.ObserveShortTabAvailableUseCase
 import com.lambao.odv.core.domain.usecase.shorts.ObserveShortVideoIdsUseCase
@@ -29,6 +30,7 @@ class ShortsViewModel(
     observeAvailable: ObserveShortTabAvailableUseCase,
     observeAccountScope: ObserveAccountScopeUseCase,
     observeAccounts: ObserveAccountsUseCase,
+    observeShortRepeat: ObserveShortRepeatUseCase,
 ) : BaseMviViewModel<ShortsState, ShortsIntent, ShortsEffect>(ShortsState()) {
 
     private var buildJob: Job? = null
@@ -57,6 +59,10 @@ class ShortsViewModel(
                 if (previous != null && previous != scope) reset()
                 previous = scope
             }
+        }
+        // CD-14: đổi lựa chọn áp dụng ngay cho video đang xem, không xáo lại danh sách.
+        viewModelScope.launch {
+            observeShortRepeat().collect { repeat -> setState { copy(shortRepeat = repeat) } }
         }
         // SV-09: ở phạm vi Tất cả (từ 2 tài khoản) dòng thư mục có tên tài khoản ở đầu.
         viewModelScope.launch {
@@ -230,6 +236,6 @@ class ShortsViewModel(
         trackJob = null
         sourceIds = emptyList()
         liveIds = emptySet()
-        setState { ShortsState(generation = generation, accountNames = accountNames) }
+        setState { ShortsState(generation = generation, accountNames = accountNames, shortRepeat = shortRepeat) }
     }
 }

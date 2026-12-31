@@ -1,5 +1,6 @@
 package com.lambao.odv.feature.shorts
 
+import com.lambao.odv.core.domain.model.ShortRepeat
 import com.lambao.odv.core.domain.model.ShortVideo
 import com.lambao.odv.core.domain.model.VideoSettingOptions
 
@@ -39,6 +40,8 @@ data class ShortsState(
      * có tên tài khoản (SV-09, TA-05). Không bị xóa khi tab bị bỏ trạng thái: không phải trạng thái của danh sách đang xáo.
      */
     val accountNames: Map<String, String> = emptyMap(),
+    /** Khi video phát hết: lặp mãi hay phát đủ số lần rồi sang video kế tiếp (CD-14, SV-05). Là cài đặt nên cũng không bị xóa cùng danh sách. */
+    val shortRepeat: ShortRepeat = ShortRepeat.Forever,
 )
 
 sealed interface ShortsIntent {

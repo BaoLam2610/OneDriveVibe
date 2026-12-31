@@ -41,6 +41,7 @@ import com.lambao.odv.core.domain.usecase.settings.GetLanguageUseCase
 import com.lambao.odv.core.domain.usecase.settings.ObserveConnectionInfoUseCase
 import com.lambao.odv.core.domain.usecase.settings.ObserveLastListTabUseCase
 import com.lambao.odv.core.domain.usecase.settings.ObserveShortMaxMinutesUseCase
+import com.lambao.odv.core.domain.usecase.settings.ObserveShortRepeatUseCase
 import com.lambao.odv.core.domain.usecase.pdf.DiscardCachedPdfUseCase
 import com.lambao.odv.core.domain.usecase.pdf.GetPdfFileUseCase
 import com.lambao.odv.core.domain.usecase.pdf.GetReadingProgressUseCase
@@ -149,6 +150,7 @@ val useCaseModule = module {
     factoryOf(::GetShortVideoUseCase)
     factoryOf(::ObserveShortTabAvailableUseCase)
     factoryOf(::ObserveShortMaxMinutesUseCase)
+    factoryOf(::ObserveShortRepeatUseCase)
     // Tab Thư mục/Thư viện dùng gần nhất (DH-06).
     factoryOf(::ObserveLastListTabUseCase)
     factoryOf(::SetLastListTabUseCase)

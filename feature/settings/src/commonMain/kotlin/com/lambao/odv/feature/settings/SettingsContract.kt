@@ -14,13 +14,14 @@ import com.lambao.odv.core.domain.model.PdfReadingStyle
 import com.lambao.odv.core.domain.model.PlayMode
 import com.lambao.odv.core.domain.model.ResumeBehavior
 import com.lambao.odv.core.domain.model.SecretExpiryNotice
+import com.lambao.odv.core.domain.model.ShortRepeat
 import com.lambao.odv.core.domain.model.ThemeMode
 import com.lambao.odv.core.domain.model.VideoFit
 import com.lambao.odv.core.domain.model.VideoSettingOptions
 
 /** Bảng chọn (OptionRow trong sheet, không có nút Lưu) đang mở. */
 enum class SettingsSheet {
-    Theme, Language, AutoLock, SeekStep, Speed, VideoFit, Orientation, PlayMode, Resume, ShortMax, PdfStyle, CacheLimit, CacheShares, SecretExpiry
+    Theme, Language, AutoLock, SeekStep, Speed, VideoFit, Orientation, PlayMode, Resume, ShortMax, ShortRepeat, PdfStyle, CacheLimit, CacheShares, SecretExpiry
 }
 
 /** Hộp thoại xác nhận đang mở ở màn Cài đặt (các hộp thoại sau bước nhập PIN nằm trong màn PIN, xem [PinFlowState]). */
@@ -74,6 +75,8 @@ data class SettingsState(
     val videoResumeBehavior: ResumeBehavior = ResumeBehavior.Ask,
     /** Thời lượng tối đa của video vào tab Short, phút (CD-13); chỉ hiện khi loại Video đang bật. */
     val shortMaxMinutes: Int = VideoSettingOptions.DEFAULT_SHORT_MINUTES,
+    /** Khi video ở tab Short phát hết (CD-14); chỉ hiện khi loại Video đang bật. */
+    val shortRepeat: ShortRepeat = ShortRepeat.Forever,
     val pdfReadingStyle: PdfReadingStyle = PdfReadingStyle.Vertical,
     /** Đang bật bảo vệ bằng PIN (CD-02, CD-03). Tắt thì các hàng phụ thuộc PIN trong nhóm Bảo mật không hiện. */
     val protectionEnabled: Boolean = false,
@@ -145,6 +148,9 @@ sealed interface SettingsIntent {
 
     /** Bấm "Áp dụng" ở bảng Thời lượng tối đa của Short (O6, CD-13): lưu rồi đóng bảng. */
     data class ApplyShortMax(val minutes: Int) : VideoPdf
+
+    /** Bảng "Khi Short phát hết" (CD-14). */
+    data class SelectShortRepeat(val repeat: ShortRepeat) : VideoPdf
 
     data class SelectSpeed(val speed: Float) : VideoPdf
 

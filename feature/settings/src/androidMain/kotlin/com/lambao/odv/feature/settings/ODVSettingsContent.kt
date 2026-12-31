@@ -199,13 +199,20 @@ private fun VideoGroup(state: SettingsState, onIntent: (SettingsIntent) -> Unit)
                 onClick = { onIntent(SettingsIntent.ShowSheet(SettingsSheet.Resume)) },
             )
         }
-        // CD-13: cuối nhóm Video; cả nhóm Video chỉ có ý nghĩa khi loại Video bật nên hàng này ẩn khi tắt Video.
+        // CD-13, CD-14: hai hàng của tab Short ở cuối nhóm Video, ẩn khi tắt loại Video vì khi đó không có tab Short.
         if (MediaKind.Video in state.enabledKinds) {
             row {
                 ODVValueRow(
                     title = stringResource(R.string.settings_short_max),
                     value = stringResource(R.string.settings_minutes, state.shortMaxMinutes),
                     onClick = { onIntent(SettingsIntent.ShowSheet(SettingsSheet.ShortMax)) },
+                )
+            }
+            row {
+                ODVValueRow(
+                    title = stringResource(R.string.settings_short_repeat),
+                    value = state.shortRepeat.label(),
+                    onClick = { onIntent(SettingsIntent.ShowSheet(SettingsSheet.ShortRepeat)) },
                 )
             }
         }

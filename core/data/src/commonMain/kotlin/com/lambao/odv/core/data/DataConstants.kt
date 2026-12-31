@@ -97,6 +97,9 @@ internal object PreferenceKeys {
     val ENABLED_KINDS = stringSetPreferencesKey("enabled_kinds")
     val SEEK_STEP_SECONDS = intPreferencesKey("seek_step_seconds")
     val SHORT_MAX_MINUTES = intPreferencesKey("short_max_minutes")
+
+    /** Tên `ShortRepeat` (CD-14). */
+    val SHORT_REPEAT = stringPreferencesKey("short_repeat")
     val DEFAULT_SPEED = floatPreferencesKey("default_speed")
 
     /** Vắng mặt nghĩa là "nhớ lần gần nhất"; có mặt thì là tên `VideoFit` cố định. */

@@ -39,7 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Cầu nối giữa **một** ExoPlayer của tab Short và Compose (ADR-0024): giữ trạng thái phát dưới dạng state để giao diện đọc trực tiếp.
- * Chỉ khác [VideoPlayerController] của màn Xem video ở chỗ không có tua, tốc độ, khóa thao tác; video tự lặp lại (SV-05) và tốc độ luôn
+ * Chỉ khác [VideoPlayerController] của màn Xem video ở chỗ không có tua, tốc độ, khóa thao tác; video tự lặp lại theo [applyPlayLimit] (SV-05) và tốc độ luôn
  * 1x. Mọi hàm gọi trên luồng chính. Do [ShortPlayerHolder] sở hữu để đổi tab chỉ tạm dừng chứ không giải phóng (SV-11).
  */
 @Stable
@@ -117,9 +117,22 @@ internal class ShortPlayerController(
     var userPaused by mutableStateOf(false)
         private set
 
+    /** Tổng số lần phát trước khi dừng ở cuối để giao diện chuyển video (CD-14); null là lặp mãi. */
+    private var playLimit: Int? = null
+
+    /** Số lần video [loadedId] đã chạy hết và tự lặp lại. */
+    private var completedPlays = 0
+
+    /** Video mà [completedPlays] đang đếm; không bị xóa khi app khóa. */
+    private var countedId: String? = null
+
+    /** Video đã phát đủ số lần và đang dừng ở cuối (SV-05). Theo id chứ không chỉ theo trạng thái ENDED, để không chuyển nhầm video vừa nạp. */
+    var endedItemId by mutableStateOf<String?>(null)
+        private set
+
     init {
         player.addListener(this)
-        // SV-05: chạy hết thì tự lặp lại từ đầu, tốc độ luôn 1x, có tiếng (âm lượng chỉnh bằng phím của máy).
+        // SV-05: mặc định chạy hết thì tự lặp lại từ đầu (xem updateRepeatMode), tốc độ luôn 1x, có tiếng (âm lượng chỉnh bằng phím của máy).
         player.repeatMode = Player.REPEAT_MODE_ONE
         player.setPlaybackSpeed(1f)
         player.volume = 1f
@@ -147,6 +160,11 @@ internal class ShortPlayerController(
     suspend fun load(item: DriveItem, generation: Int, startPositionMs: Long, autoPlay: Boolean) {
         failure = null
         failedItemId = null
+        endedItemId = null
+        // Nạp lại đúng video đang xem sau khi mở khóa thì giữ số lần đã phát; loadedId đã bị onAppLocked xóa nên so bằng countedId.
+        if (item.id != countedId || generation != loadedGeneration) completedPlays = 0
+        countedId = item.id
+        updateRepeatMode()
         // Video mới: bộ giải mã bị chặn vì video trước không được áp sang video này.
         decoders.reset()
         decoderRetries = 0
@@ -209,12 +227,40 @@ internal class ShortPlayerController(
         return saved.second.takeIf { saved.first == itemId }
     }
 
+    /**
+     * Đổi số lần phát (CD-14); null là lặp mãi. Áp dụng ngay cho video đang nạp: đã đủ số lần thì phát hết lượt hiện tại rồi dừng ở cuối.
+     * Không đặt tên `setPlayLimit` để khỏi trùng setter của thuộc tính.
+     */
+    fun applyPlayLimit(limit: Int?) {
+        if (limit == playLimit) return
+        shortsLog.i { "[Short][Repeat] số lần phát: ${playLimit ?: "mãi"} → ${limit ?: "mãi"} (đã xong $completedPlays)" }
+        playLimit = limit
+        updateRepeatMode()
+    }
+
+    /** Lượt cuối thì tắt lặp để video dừng ở khung hình cuối (ENDED), không nháy về khung hình đầu trước khi chuyển video. */
+    private fun updateRepeatMode() {
+        val limit = playLimit
+        val lastPlay = limit != null && completedPlays + 1 >= limit
+        val mode = if (lastPlay) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
+        if (player.repeatMode != mode) player.repeatMode = mode
+    }
+
+    /** Video đang dừng ở cuối nhưng không còn chỗ để chuyển (thành video cuối danh sách, hoặc vừa đổi sang lặp mãi): phát lại từ đầu. */
+    fun replayFromStart() {
+        shortsLog.i { "[Short][Repeat] đang ở cuối mà không chuyển video, phát lại từ đầu" }
+        player.seekTo(0L)
+        if (!userPaused) player.play()
+    }
+
     /** Chạm một lần để tạm dừng/phát tiếp (SV-06). */
     fun togglePlay() {
         if (player.playWhenReady) {
             player.pause()
             userPaused = true
         } else {
+            // Dừng ở cuối (vd. đang tạm dừng mà tua tới cuối) thì play() không có tác dụng: phát lại từ đầu.
+            if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
             player.play()
             userPaused = false
         }
@@ -304,7 +350,15 @@ internal class ShortPlayerController(
         }
         this.playbackState = playbackState
         if (playbackState == Player.STATE_READY) failure = null
+        endedItemId = if (playbackState == Player.STATE_ENDED) player.currentMediaItem?.mediaId else null
         refreshProgress()
+    }
+
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
+        completedPlays++
+        shortsLog.d { "[Short][Repeat] hết lượt $completedPlays / ${playLimit ?: "mãi"}" }
+        updateRepeatMode()
     }
 
     private fun stateName(state: Int): String = when (state) {

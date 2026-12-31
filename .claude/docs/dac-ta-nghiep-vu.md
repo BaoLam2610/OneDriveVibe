@@ -207,7 +207,7 @@ Xem video ngắn theo kiểu vuốt dọc (giống TikTok, YouTube Shorts) **nga
 
 **Phát và hiển thị**
 
-- **SV-05** (phát): video hiện trên màn thì tự phát **có tiếng**, chạy hết thì **tự lặp lại** từ đầu. Tốc độ luôn 1x. Giữ màn hình sáng khi đang phát (như VD-09). Âm lượng chỉnh bằng phím âm lượng của máy.
+- **SV-05** (phát): video hiện trên màn thì tự phát **có tiếng**, chạy hết thì theo Cài đặt › Video › "Khi Short phát hết" (CD-14): **lặp lại mãi** (mặc định), hoặc **phát đủ 1, 2 hay 3 lần rồi tự cuộn sang video kế tiếp** (sửa 2026-12-31). Tốc độ luôn 1x. Giữ màn hình sáng khi đang phát (như VD-09). Âm lượng chỉnh bằng phím âm lượng của máy.
 - **SV-06** (chạm): chạm một lần để **tạm dừng / phát tiếp**, hiện biểu tượng ngắn ở giữa màn. Không có tua, chạm đúp, chỉnh tốc độ, zoom, khóa thao tác, vuốt chỉnh độ sáng/âm lượng hay nút xoay màn hình.
 - **SV-07** (thanh tiến độ và tua, sửa 2026-10-11): thanh mỏng ở mép trên thanh điều hướng đáy cho biết vị trí đang phát. **Chạm vào vùng thanh** thì hiện thanh tua (kéo hoặc chạm để chọn vị trí) kèm viên thời gian "đang kéo / tổng"; trong lúc kéo **video vẫn phát bình thường**, một **khung xem trước** nhỏ hiện hình ở thời điểm đang kéo và bám theo con trỏ (sửa 2026-12-31, như VD-22, ADR-0032); **nhả tay** thì tua tới vị trí đó và thanh tua ẩn lại. Giữ yên một chỗ quá 5 giây thì hủy lần tua (VD-22). Khi video đang **tạm dừng** (SV-06) thanh tua luôn hiện. Kéo không đổi trạng thái: đang chạy thì kéo xong vẫn chạy, đang tạm dừng thì vẫn tạm dừng. Cú vuốt bắt đầu trên thanh tua không làm đổi video. Vị trí sau khi tua không được lưu (SV-12). Trước đây SV-07 ghi "chỉ để xem"; đổi theo yêu cầu người dùng.
 - **SV-08** (khung hình): xác định theo **tỉ lệ thật của hình sau khi giải mã** (đã tính hướng xoay ghi trong tệp), không chỉ dựa vào `video.width`/`height` của OneDrive:
@@ -348,6 +348,7 @@ Cài đặt là **một tab trên thanh điều hướng đáy** (DH-01, đổi 
 | | Đếm ngược khi chuyển video | Bật/Tắt (mặc định Bật), VD-13. Bật: chờ 5 giây, có nút Hủy, rồi chuyển. Tắt: chuyển ngay. Chỉ có tác dụng ở Tự phát tiếp, Lặp danh sách và Phát ngẫu nhiên; không áp cho video lỗi (VD-15). Thêm 2026-12-31 |
 | | Khi mở lại video xem dở | Hỏi trước / Luôn xem tiếp / Luôn phát từ đầu (mặc định Hỏi trước), VD-12. Thay công tắc "Nhớ vị trí xem" cũ (2026-10-13). Chỉ áp cho video mở từ Thư mục hoặc Thư viện; mở từ dải "Xem tiếp" luôn vào đúng vị trí đã dừng (DS-02) |
 | | Thời lượng tối đa của Short | 3 đến 10 phút, bước 1 phút (mặc định 3 phút). Chỉ video dài tối đa bằng giá trị này mới vào tab Short (SV-01). Chỉ hiện khi loại Video đang bật. Thêm 2026-10-10 |
+| | Khi Short phát hết | Lặp lại mãi / Phát 1 lần rồi chuyển / Phát 2 lần rồi chuyển / Phát 3 lần rồi chuyển (mặc định Lặp lại mãi), CD-14. Chỉ hiện khi loại Video đang bật. Thêm 2026-12-31 |
 | PDF | Kiểu đọc | Cuộn dọc / Lật trang ngang |
 | Bộ nhớ đệm | Dung lượng đang dùng | Hiển thị theo loại (thumbnail, ảnh, video, PDF) |
 | | Giới hạn tối đa | Tùy chỉnh từ 1 đến 10 GB (mặc định 2 GB); chốt 2026-10-07, thay cho 4 mốc 1/2/5/10 |
@@ -375,6 +376,12 @@ Cài đặt là **một tab trên thanh điều hướng đáy** (DH-01, đổi 
 - **CD-11** (tự khóa khi rời app): chỉ có tác dụng khi bảo mật BẬT. Tính từ lúc **cả app** không còn màn nào hiển thị (xoay màn hình, hộp thoại sinh trắc học của hệ thống không tính). Quay lại trước mốc đã chọn thì không khóa; quá mốc thì khóa (CH-03). "Ngay lập tức" khóa ngay khi rời app. Hệ điều hành thu hồi app trong lúc chờ thì lần mở sau luôn vào màn Khóa. Trong thời gian chờ, ảnh app ở danh sách ứng dụng gần đây vẫn bị ẩn (CH-05).
 - **CD-12** (bảo vệ màn hình): bật thì mọi màn của app chặn chụp, quay màn hình và ẩn nội dung ở danh sách ứng dụng gần đây, kể cả hộp thoại. Tắt (mặc định) thì chỉ các màn luôn chặn ở CH-05 (Kết nối, Khóa, Thiết lập bảo mật, nhập PIN) chặn; tab Cài đặt chụp được. Không phụ thuộc có bật PIN hay không; bị xóa về mặc định khi Ngắt kết nối (CD-05). Áp theo tab đang hiện (DH-08).
 - **CD-13** (thời lượng tối đa của Short): thanh trượt 3 đến 10 phút, bước 1 phút, mặc định 3 phút. Đổi giá trị áp dụng theo SV-16 (lọc lại và xáo mới khi quay lại tab Short). Thuộc nhóm cài đặt nên bị xóa về mặc định khi Ngắt kết nối (CD-05). Thêm 2026-10-10.
+- **CD-14** (khi Short phát hết): thêm 2026-12-31. Số lần là **tổng** số lần phát, tính cả lần đầu. Thuộc nhóm cài đặt nên bị xóa về mặc định khi Ngắt kết nối (CD-05).
+  - Đủ số lần thì cuộn mượt sang video kế tiếp ngay, không đếm ngược. Video **cuối danh sách** luôn lặp lại vì Short không quay vòng (SV-04).
+  - Sang video khác, hoặc vuốt quay lại video cũ, thì đếm lại từ đầu. Tua, tạm dừng và khóa app không làm mất số lần đã đếm.
+  - Ngón tay còn trên thanh tua hoặc đang vuốt lúc video hết thì chờ thả tay; vẫn ở video đó và video vẫn ở cuối thì mới chuyển. Đang tạm dừng ở cuối thì không tự chuyển, chạm phát thì phát lại từ đầu.
+  - Video lỗi vẫn không tự chuyển (SV-14).
+  - Đổi lựa chọn áp dụng ngay cho video đang xem, không xáo lại danh sách; đã đủ số lần thì phát hết lượt hiện tại rồi chuyển.
 - **CD-10** (ngôn ngữ):
   - Hỗ trợ **Tiếng Việt** và **English**. "Theo hệ thống" dùng ngôn ngữ của máy; nếu máy dùng ngôn ngữ khác VI/EN thì dùng **Tiếng Việt** (ngôn ngữ mặc định của app).
   - Đổi ngôn ngữ áp dụng **ngay**, không cần khởi động lại app và không làm mất màn hình đang mở hay trạng thái đang xem (kể cả trạng thái các tab, DH-02).
