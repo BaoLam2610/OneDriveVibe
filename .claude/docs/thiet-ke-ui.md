@@ -236,6 +236,8 @@ Viên chọn và icon mục đang chọn trên thanh đáy bản N4 dùng **bả
 | `seek-touch` | 24dp |  |
 | `seek-track` | 4dp |  |
 | `seek-thumb` | 16dp |  |
+| `seek-preview-long` | 160dp | Cạnh dài khung xem trước khi kéo thanh tua |
+| `seek-preview-short` | 90dp | Cạnh ngắn khung xem trước khi kéo thanh tua |
 | `mini-progress` | 3dp | Khi ẩn điều khiển video; thanh tiến độ ở tab Short |
 | `hud-width` | 56dp |  |
 | `hud-height` | 200dp |  |
@@ -511,6 +513,7 @@ Board Icon có đủ 47 icon (đã thêm `users`, `user-plus`, `trash` ngày 202
     - Nút trước/sau mờ 0.38 khi ở đầu/cuối danh sách phát.
 - **SeekBar:** vùng chạm cao 24. Rãnh 4 tròn `#ffffff33`, phần đã tải `#ffffff66`, phần đã xem `volt`. Núm 16 `volt`.
     - Nhãn: "Vị trí phát, 12 phút 4 giây trên 1 giờ 26 phút" (đọc bằng lời).
+- **SeekPreview (VD-22, `ODVViewerSeekPreview`, 2026-12-31):** hiện khi đang chạm hoặc kéo thanh tua. Ảnh `seek-preview-long` × `seek-preview-short` (160 × 90 cho video ngang, 90 × 160 cho video dọc), bo `radius.sm` 10, ảnh vừa khung trên nền `media.background`; ngay dưới cách 4 là thời gian (ViewerPill `timecode`). Tâm bám theo núm, dừng ở mép rãnh (Short: cách mép màn 8); đáy cách núm 8. Chưa có ảnh thì chỉ còn viên thời gian. Trong lúc kéo, cụm điều khiển giữa mờ đi và nút "Đặt lại zoom" hướng dọc ẩn. **Chưa có artboard** (bảng vấn đề còn mở, dòng 23).
 - **ViewerBottomBar (video):** lề trái 16, phải 8, cách đáy 24 (ngang 8).
     - Dòng trên là SeekBar. Dòng dưới: thời gian `timecode` ("12:04 / 1:26:02") chiếm chỗ trống, rồi nút Tốc độ (chữ `timecode` "1x", cao 48), Chế độ phát, Khung hình, Xoay màn hình.
     - **Không có nút toàn màn hình** (VD-07).
@@ -619,7 +622,7 @@ Thay cho Tabs (mục 4.1). Đã có artboard N1 đến N4 ở board 20 "Thanh đ
     - Dòng 2: thư mục chứa tệp `caption` màu `media.on-media-faint`, một dòng, cắt "…".
     - Phía sau hai dòng có dải gradient từ `media.scrim` (dưới) sang trong suốt (trên), cao 96, để chữ đọc được trên video sáng.
     - Không phải nút bấm, không có vùng chạm riêng.
-- **Thanh tiến độ và tua (SV-07, sửa 2026-10-11):** thanh mỏng cao `mini-progress` 3, sát mép trên thanh đáy, rộng toàn màn. Rãnh `media.track`, phần đã tải `media.buffer`, phần đã xem `media.accent`. Khi **chạm vào vùng thanh** hoặc khi **đang tạm dừng** thì thay bằng thanh tua (khác SeekBar mục 4.5 ở ba điểm, theo kiểm tay 2026-10-11): **phẳng và liền hai mép màn** (rãnh hình chữ nhật, không bo đầu, không lề trái phải), **rãnh sát đáy vùng chạm** tức ngay trên đường tiếp xúc với thanh đáy, **vùng chạm cao `tap-target` 48** (không phải `seek-touch` 24) để chạm vào đáy màn không rơi sang tab của thanh đáy; rãnh `seek-track` 4, núm `seek-thumb` 16 `media.accent` (tâm núm lùi vào bằng bán kính ở hai đầu, tràn xuống dưới đường tiếp xúc vài dp nên vùng nội dung vẽ đè lên thanh đáy); hiện/ẩn fade 150ms. Đang chạm thì có viên thời gian (ViewerPill `timecode`, mục 4.5) "0:12 / 2:30" cách thanh 8 phía trên. **Chưa có artboard**: dựng bằng token có sẵn, cần vẽ trạng thái chạm/kéo và đang tạm dừng ở page Short (SH1, SH4) rồi mới chốt.
+- **Thanh tiến độ và tua (SV-07, sửa 2026-10-11):** thanh mỏng cao `mini-progress` 3, sát mép trên thanh đáy, rộng toàn màn. Rãnh `media.track`, phần đã tải `media.buffer`, phần đã xem `media.accent`. Khi **chạm vào vùng thanh** hoặc khi **đang tạm dừng** thì thay bằng thanh tua (khác SeekBar mục 4.5 ở ba điểm, theo kiểm tay 2026-10-11): **phẳng và liền hai mép màn** (rãnh hình chữ nhật, không bo đầu, không lề trái phải), **rãnh sát đáy vùng chạm** tức ngay trên đường tiếp xúc với thanh đáy, **vùng chạm cao `tap-target` 48** (không phải `seek-touch` 24) để chạm vào đáy màn không rơi sang tab của thanh đáy; rãnh `seek-track` 4, núm `seek-thumb` 16 `media.accent` (tâm núm lùi vào bằng bán kính ở hai đầu, tràn xuống dưới đường tiếp xúc vài dp nên vùng nội dung vẽ đè lên thanh đáy); hiện/ẩn fade 150ms. Đang chạm thì có SeekPreview (mục 4.5) bám theo núm, viên thời gian ghi "0:12 / 2:30", cách thanh 8 phía trên. **Chưa có artboard**: dựng bằng token có sẵn, cần vẽ trạng thái chạm/kéo và đang tạm dừng ở page Short (SH1, SH4) rồi mới chốt.
 - **Tạm dừng (SV-06):** vòng 72 nền `media.pill` ở giữa vùng video, icon `play` 36 màu `media.on-media`. Hiện suốt lúc tạm dừng, fade 150ms. Đang phát thì không có gì ở giữa.
 - **Đang tải (SH5):** thumbnail của video làm nền (Vừa khung), spinner 36 màu `media.on-media` ở giữa.
 - **Kéo để xáo lại (SV-03, SH6):** chỉ ở video đầu. Kéo xuống thì một vòng 40 nền `media.pill` có icon `sync` 24 trắng trượt xuống từ đỉnh (dưới thanh trạng thái), xoay khi đang xáo. Xáo xong hiện viên thuốc nhãn "Đã xáo lại" (kiểu viên thuốc nhãn ở mục 4.5) 2 giây ở trên vùng video. Câu chữ là [mới], chờ duyệt.
@@ -1117,6 +1120,7 @@ Tab Short không có bản sáng/tối riêng (luôn nền đen); thanh đáy lu
 | 20 | **Tìm kiếm trong Thư viện (TV-07, 2026-10-13):** chưa có artboard cho nút `search` trên AppBar D3 (kể cả D7 đang lập chỉ mục), màn tìm có kết quả (lưới phẳng), không có kết quả, bản tối; chuỗi VI/EN [mới] (`library_search_*`) | Dựng theo mô tả mục 5.2 (lưới 4 cột như D3, AppBar tìm như D4). Không thêm màu, cỡ chữ hay khoảng cách mới. Cần người thiết kế vẽ ở topic vẽ |
 | 21 | **Đếm ngược khi chuyển video (VD-13, 2026-12-31):** hàng SwitchRow mới ở Cài đặt › Video (artboard C2) chưa có; chuỗi VI/EN [mới] (`settings_auto_next_countdown*`). Mô tả của "Tự phát tiếp" ở sheet O3 đổi từ "Đếm ngược 5 giây rồi sang video sau" thành "Hết video thì sang video sau" vì đếm ngược tắt được | Dựng theo SwitchRow có sẵn (mục 4.6). Cần người thiết kế vẽ lại C2 và O3 ở topic vẽ |
 | 22 | **Phát ngẫu nhiên (VD-13, 2026-12-31): đã vẽ** trên artifact "ODV Project": icon `shuffle`, V20, lựa chọn thứ 5 ở O3 (mô tả "Video sau được chọn ngẫu nhiên trong danh sách"). O3 vẫn còn mô tả cũ của "Tự phát tiếp" (dòng 21) | Dựng đúng theo artboard; mô tả "Tự phát tiếp" giữ theo dòng 21 |
+| 23 | **Khung xem trước khi kéo thanh tua (VD-22, SV-07, 2026-12-31):** chưa có artboard ở màn Xem video (dọc, ngang) và page Short | Dựng theo SeekPreview mục 4.5 (kích thước người dùng đã duyệt); cần vẽ: đang kéo ở giữa, sát mép, video dọc, chưa có ảnh |
 
 ---
 

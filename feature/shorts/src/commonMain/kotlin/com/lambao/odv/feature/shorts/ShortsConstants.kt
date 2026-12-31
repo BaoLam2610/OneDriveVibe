@@ -39,9 +39,6 @@ internal object ShortsConstants {
     const val SCROLL_TOP_LOG_MS = 90f
     const val SCROLL_TOP_MAX_MS = 900
 
-    /** Khi kéo thanh tua có preview, tua tối đa một lần mỗi chừng này (khoảng 10 lần/giây) để không dồn lệnh tua cho bộ giải mã. */
-    const val SCRUB_SEEK_INTERVAL_MS = 100L
-
     /** Dải trong suốt phủ lên đầu thanh đáy ở tab Short, chuyển cử chỉ cho thanh tua (xem ODVShortSeekGuard). Cùng cỡ nửa vùng chạm 48 của thanh tua. */
     const val SEEK_GUARD_DP = 24
 

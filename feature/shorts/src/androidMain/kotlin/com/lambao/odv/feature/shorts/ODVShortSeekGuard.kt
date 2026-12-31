@@ -31,6 +31,7 @@ class ODVShortSeekGuard {
         fun onTouch(down: Boolean)
         fun onSeek(fraction: Float)
         fun onFinish()
+        fun onCancel()
     }
 }
 
@@ -57,11 +58,15 @@ fun ODVShortSeekGuardStrip(modifier: Modifier = Modifier) {
                     shortsLog.d { "[Short][Seek] dải bảo vệ nhận cử chỉ trên thanh đáy" }
                     down.consume()
                     target.onTouch(true)
+                    // Chỉ một lần nhả tay thật mới tua; hệ thống lấy mất cử chỉ hoặc dải rời màn giữa chừng thì bỏ lần kéo.
+                    var released = false
                     try {
                         target.onSeek((down.position.x / size.width).coerceIn(0f, 1f))
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                             if (!change.pressed) {
+                                // Compose báo ACTION_CANCEL thành một lần nhả đã bị tiêu thụ sẵn.
+                                released = !change.isConsumed
                                 change.consume()
                                 break
                             }
@@ -69,8 +74,7 @@ fun ODVShortSeekGuardStrip(modifier: Modifier = Modifier) {
                             change.consume()
                         }
                     } finally {
-                        // Cả khi cử chỉ bị hủy giữa chừng: chốt lần kéo rồi nhả cờ chạm.
-                        target.onFinish()
+                        if (released) target.onFinish() else target.onCancel()
                         target.onTouch(false)
                     }
                 }

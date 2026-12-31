@@ -97,6 +97,9 @@ object ODVSize {
     val seekTouch = 24.dp
     val seekTrack = 4.dp
     val seekThumb = 16.dp
+    /** Cạnh dài và cạnh ngắn của khung xem trước khi kéo thanh tua: 160 × 90 (video ngang), 90 × 160 (video dọc) */
+    val seekPreviewLong = 160.dp
+    val seekPreviewShort = 90.dp
     /** Khi ẩn điều khiển video */
     val miniProgress = 3.dp
     val hudWidth = 56.dp

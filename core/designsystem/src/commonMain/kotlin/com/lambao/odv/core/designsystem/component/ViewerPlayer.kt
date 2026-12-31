@@ -5,8 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -109,7 +109,8 @@ fun ODVViewerTopBar(
  *
  * @param position vị trí hiện tại trong 0..1; [buffered] phần đã tải trước trong 0..1.
  * @param contentDescription ví dụ "Vị trí phát"; [valueDescription] đọc bằng lời, ví dụ "12 phút 4 giây trên 1 giờ 26 phút".
- * @param onSeek nhận vị trí mới 0..1 (gọi liên tục khi kéo); [onSeekFinished] khi nhả tay.
+ * @param onSeek nhận vị trí mới 0..1 (gọi liên tục khi kéo); [onSeekFinished] khi nhả tay; [onSeekCancelled] khi hệ thống lấy mất cử chỉ (vd vuốt
+ * mép để quay lại): nơi gọi bỏ vị trí đang kéo, không tua.
  */
 @Composable
 fun ODVViewerSeekBar(
@@ -120,9 +121,11 @@ fun ODVViewerSeekBar(
     valueDescription: String,
     modifier: Modifier = Modifier,
     onSeekFinished: () -> Unit = {},
+    onSeekCancelled: () -> Unit = {},
 ) {
     val seek by rememberUpdatedState(onSeek)
     val finished by rememberUpdatedState(onSeekFinished)
+    val cancelled by rememberUpdatedState(onSeekCancelled)
     val played = position.unit()
     val loaded = buffered.unit()
     Canvas(
@@ -139,18 +142,27 @@ fun ODVViewerSeekBar(
                     true
                 }
             }
+            // Nhận ngay lúc chạm xuống và giữ tới khi nhả (như thanh tua của tab Short): khung xem trước hiện liền, và giữ yên không kéo cũng là
+            // đang tua nên hẹn giờ hủy 5 giây tính được (ODVScrubState). Bộ nhận chạm/kéo riêng trước đây chỉ báo khi đã trượt hoặc đã nhả tay.
             .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    seek((offset.x / size.width).unit())
-                    finished()
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    seek((down.position.x / size.width).unit())
+                    var taken = false
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) {
+                            // Compose báo ACTION_CANCEL thành một lần nhả đã bị tiêu thụ sẵn.
+                            taken = change.isConsumed
+                            change.consume()
+                            break
+                        }
+                        change.consume()
+                        seek((change.position.x / size.width).unit())
+                    }
+                    if (taken) cancelled() else finished()
                 }
-            }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragStart = { offset -> seek((offset.x / size.width).unit()) },
-                    onDragEnd = { finished() },
-                    onDragCancel = { finished() },
-                ) { change, _ -> seek((change.position.x / size.width).unit()) }
             },
     ) {
         val trackHeight = ODVSize.seekTrack.toPx()

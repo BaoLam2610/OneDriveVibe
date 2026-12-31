@@ -2,7 +2,7 @@
 
 package com.lambao.odv.feature.player
 
-import android.os.SystemClock
+import android.graphics.Bitmap
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -25,6 +25,8 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import com.lambao.odv.core.designsystem.component.ODVPlayState
 import com.lambao.odv.core.domain.model.DriveItem
 import com.lambao.odv.core.media.PlayerFailure
+import com.lambao.odv.core.media.SeekPreviewLoader
+import com.lambao.odv.core.media.SeekPreviewTarget
 import com.lambao.odv.core.media.VideoCache
 import com.lambao.odv.core.media.VideoDecoders
 import com.lambao.odv.core.media.codecExceptionDetail
@@ -33,6 +35,7 @@ import com.lambao.odv.core.media.failedDecoderName
 import com.lambao.odv.core.media.toFailure
 import com.lambao.odv.core.media.streamUri
 import com.lambao.odv.core.media.videoCacheKey
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Cầu nối giữa ExoPlayer và Compose: giữ trạng thái phát dưới dạng state của Compose để giao diện đọc trực tiếp. Mọi hàm gọi
@@ -44,6 +47,7 @@ internal class VideoPlayerController(
     val player: ExoPlayer,
     private val videoCache: VideoCache,
     private val decoders: VideoDecoders,
+    private val seekPreview: SeekPreviewLoader,
 ) : Player.Listener {
 
     /** Số lần đã chặn bộ giải mã chết và phát lại cho video đang nạp (giới hạn [PlayerConstants.MAX_DECODER_RETRIES]). */
@@ -118,9 +122,6 @@ internal class VideoPlayerController(
     /** Trạng thái cho nút giữa (mục 4.5). IDLE mà không lỗi nghĩa là chưa chuẩn bị xong nên coi là đang tải. */
     val playState: ODVPlayState
         get() = when {
-            // Đang kéo thanh tua (đã tạm dừng): mỗi lần tua làm player đổi qua lại BUFFERING/READY, nếu theo đó thì nút giữa nhấp nháy giữa
-            // spinner và Play (kiểm tay 2026-10-11). Giữ biểu tượng của trạng thái trước khi kéo cho tới khi nhả tay.
-            scrubbing -> if (resumeAfterScrub) ODVPlayState.Playing else ODVPlayState.Paused
             playbackState == Player.STATE_ENDED -> ODVPlayState.Replay
             playbackState == Player.STATE_BUFFERING || (playbackState == Player.STATE_IDLE && failure == null) -> ODVPlayState.Loading
             isPlaying -> ODVPlayState.Playing
@@ -143,6 +144,8 @@ internal class VideoPlayerController(
         bufferedPositionMs = positionMs
         durationMs = item.durationMs ?: 0L
         val key = videoCacheKey(item.id, item.cTag)
+        seekPreview.clear()
+        previewTarget = SeekPreviewTarget(item.id, key, item.sizeBytes)
         playerLog.i {
             "[Player] nạp id=${item.id.shortId()} bắt đầu=${startPositionMs}ms tự phát=$autoPlay tốc độ=$speed " +
                 "dung lượng=${item.sizeBytes} thời lượng(Room)=${item.durationMs}ms cTag=${if (item.cTag == null) "không có" else "có"}"
@@ -205,55 +208,19 @@ internal class VideoPlayerController(
         refreshProgress()
     }
 
-    /** Đang kéo thanh tua với preview khung hình (VD-02, 2026-10-11). */
-    private var scrubbing by mutableStateOf(false)
+    /** Video đang nạp, để lấy khung xem trước khi kéo thanh tua ([previewAt]). */
+    private var previewTarget: SeekPreviewTarget? = null
 
-    /** Video đang phát lúc bắt đầu kéo: nhả tay thì phát tiếp, đang dừng thì vẫn dừng. */
-    private var resumeAfterScrub = false
-    private var lastScrubSeekAt = 0L
-    private var scrubSeeks = 0
+    /** Khung hình ở vị trí đang kéo (VD-02, ADR-0032); null khi không kéo hoặc chưa có. */
+    val previewFrame: StateFlow<Bitmap?> = seekPreview.frame
 
-    /**
-     * Bắt đầu kéo thanh tua: bật chế độ tua liên tục của Media3 (`setScrubbingModeEnabled`, có từ 1.8.0) và tạm dừng, để khung hình trên
-     * màn chạy theo ngón tay chính là preview. Cùng cách với tab Short.
-     */
-    fun beginScrub() {
-        if (scrubbing) return
-        scrubbing = true
-        resumeAfterScrub = player.playWhenReady
-        scrubSeeks = 0
-        lastScrubSeekAt = 0L
-        playerLog.i { "[Player][Seek] bắt đầu kéo có preview, vị trí=${player.currentPosition}ms đang phát=$resumeAfterScrub" }
-        player.setScrubbingModeEnabled(true)
-        player.pause()
+    /** Đang kéo thanh tua tới [positionMs]: chỉ lấy khung xem trước, player vẫn phát tiếp chỗ cũ. */
+    fun previewAt(positionMs: Long) {
+        previewTarget?.let { seekPreview.show(it, positionMs, durationMs) }
     }
 
-    /** Vị trí đang kéo tới: tua để hiện khung hình ở đó, tối đa một lần mỗi [PlayerConstants.SCRUB_SEEK_INTERVAL_MS]. */
-    fun scrubTo(targetMs: Long) {
-        if (!scrubbing) return
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastScrubSeekAt < PlayerConstants.SCRUB_SEEK_INTERVAL_MS) return
-        lastScrubSeekAt = now
-        scrubSeeks++
-        val limit = if (durationMs > 0L) durationMs else Long.MAX_VALUE
-        player.seekTo(targetMs.coerceIn(0L, limit))
-    }
-
-    /** Nhả tay: tua tới [targetMs] (null: giữ vị trí hiện tại), tắt chế độ tua liên tục và khôi phục phát/dừng như lúc bắt đầu kéo. */
-    fun endScrub(targetMs: Long?) {
-        // Player đã nhả (cha dispose trước con trong vài thứ tự): không đụng tới nữa.
-        if (released) return
-        if (scrubbing) {
-            scrubbing = false
-            // Tắt chế độ tua liên tục trước khi tua lần cuối để lần tua chốt vị trí chính xác.
-            player.setScrubbingModeEnabled(false)
-            playerLog.i { "[Player][Seek] kết thúc kéo sau $scrubSeeks lần tua preview, phát tiếp=$resumeAfterScrub" }
-            if (targetMs != null) seekTo(targetMs)
-            if (resumeAfterScrub) player.play()
-        } else if (targetMs != null) {
-            seekTo(targetMs)
-        }
-    }
+    /** Hết lần kéo (nhả tay, bị hủy, thanh rời màn). Gọi thừa cũng không sao. */
+    fun endPreview() = seekPreview.hide()
 
     /** Đọc lại vị trí, buffer và thời lượng; giao diện gọi theo nhịp ngắn khi đang hiển thị. */
     fun refreshProgress() {
@@ -263,11 +230,9 @@ internal class VideoPlayerController(
         if (duration != C.TIME_UNSET && duration > 0L) durationMs = duration
     }
 
-    private var released = false
-
     fun release() {
-        released = true
         playerLog.i { "[Player] nhả player ở vị trí=${player.currentPosition}ms" }
+        seekPreview.release()
         player.removeListener(this)
         player.release()
     }

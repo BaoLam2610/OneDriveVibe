@@ -7,8 +7,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
@@ -18,9 +22,10 @@ import com.lambao.odv.core.designsystem.component.ODVPlayState
 import com.lambao.odv.core.designsystem.component.ODVPlayerLabels
 import com.lambao.odv.core.designsystem.component.ODVViewerBottomBar
 import com.lambao.odv.core.designsystem.component.ODVViewerCenterControls
-import com.lambao.odv.core.designsystem.component.ODVViewerPill
+import com.lambao.odv.core.designsystem.component.ODVScrubState
 import com.lambao.odv.core.designsystem.component.ODVViewerResetZoomButton
 import com.lambao.odv.core.designsystem.component.ODVViewerSeekBar
+import com.lambao.odv.core.designsystem.component.ODVViewerSeekPreview
 import com.lambao.odv.core.designsystem.component.ODVViewerSpeedButton
 import com.lambao.odv.core.designsystem.format.odvFormatDuration
 import com.lambao.odv.core.designsystem.icon.ODVIcon
@@ -79,8 +84,8 @@ internal fun BoxScope.CenterControls(
 
 /**
  * Thanh dưới: thanh tua, thời gian "12:04 / 1:26:02" và các nút Tốc độ, Chế độ phát, Khung hình, Xoay màn hình (VD-02, VD-05,
- * VD-20, VD-06, VD-07). Kéo thanh tua hiện bong bóng thời gian và cho player tua theo ngón tay ở chế độ tua liên tục của Media3 (tối đa
- * 10 lần/giây, tạm dừng trong lúc kéo) để khung hình trên màn là preview; nhả tay thì tua tới vị trí cuối và phát tiếp nếu đang phát.
+ * VD-20, VD-06, VD-07). Kéo thanh tua thì video vẫn phát, khung xem trước ở thời điểm đang kéo bám theo con trỏ (ADR-0032); nhả tay mới tua.
+ * Giữ yên quá 5 giây thì hủy lần tua (VD-22, [ODVScrubState]).
  */
 @Composable
 internal fun BoxScope.BottomControls(
@@ -88,8 +93,7 @@ internal fun BoxScope.BottomControls(
     state: PlayerState,
     duration: Long,
     landscape: Boolean,
-    scrubState: () -> Float?,
-    onScrub: (Float?) -> Unit,
+    scrub: ODVScrubState,
     onOpenSpeed: () -> Unit,
     onCyclePlayMode: () -> Unit,
     onCycleFit: () -> Unit,
@@ -97,34 +101,37 @@ internal fun BoxScope.BottomControls(
     onResetZoom: (() -> Unit)?,
     onTouch: () -> Unit,
 ) {
-    // Đọc qua hàm chứ không nhận giá trị: chạm vào thanh tua gọi onSeek rồi onSeekFinished ngay trong cùng một sự kiện, trước
-    // khi composition kịp chạy lại, nên onSeekFinished phải thấy giá trị mới nhất chứ không phải giá trị lúc dựng.
-    // Thanh dưới ẩn (tự ẩn khi không chạm, xoay màn) hoặc rời màn giữa lúc kéo thì onSeekFinished không chạy: chốt lần kéo dở để player không kẹt
-    // ở chế độ tua liên tục và đang tạm dừng. Giữ nguyên vị trí hiện tại (không tua).
-    DisposableEffect(controller) { onDispose { controller.endScrub(null) } }
-    val scrub = scrubState()
-    val shownMs = if (scrub != null) (scrub * duration).toLong() else controller.positionMs
+    // Thanh dưới ẩn hoặc rời màn giữa lúc kéo thì onSeekFinished không chạy: bỏ lần kéo dở, không tua.
+    DisposableEffect(controller) {
+        onDispose {
+            scrub.reset()
+            controller.endPreview()
+        }
+    }
+    val dragged = scrub.fraction
+    val shownMs = if (dragged != null) (dragged * duration).toLong() else controller.positionMs
     val speedText = odvFormatSpeed(state.speed, odvLocale())
     val iconColors = ODVMediaDefaults.iconButtonColors()
     ODVViewerBottomBar(
         seekBar = {
             ODVViewerSeekBar(
-                position = scrub ?: fraction(controller.positionMs, duration),
+                position = dragged ?: fraction(controller.positionMs, duration),
                 buffered = fraction(controller.bufferedPositionMs, duration),
                 onSeek = {
                     onTouch()
-                    onScrub(it)
-                    // Preview (2026-10-11): player tua theo ngón tay (có throttle) nên khung hình trên màn là ảnh xem trước, không chỉ bong bóng thời gian.
-                    if (duration > 0L) {
-                        controller.beginScrub()
-                        controller.scrubTo((it * duration).toLong())
-                    }
+                    // Đã hủy vì giữ yên quá lâu thì mọi di chuyển sau đó bị bỏ qua cho tới khi nhả tay.
+                    if (scrub.update(it)) controller.previewAt((it * duration).toLong())
                 },
                 contentDescription = stringResource(R.string.player_seek_description),
                 valueDescription = stringResource(R.string.player_seek_value, spokenDuration(shownMs), spokenDuration(duration)),
                 onSeekFinished = {
-                    controller.endScrub(scrubState()?.let { (it * duration).toLong() })
-                    onScrub(null)
+                    val target = scrub.finish()
+                    controller.endPreview()
+                    if (target != null && duration > 0L) controller.seekTo((target * duration).toLong())
+                },
+                onSeekCancelled = {
+                    scrub.reset()
+                    controller.endPreview()
                 },
             )
         },
@@ -177,12 +184,18 @@ internal fun BoxScope.BottomControls(
             colors = iconColors,
         )
     }
-    if (scrub != null) {
-        ODVViewerPill(
-            text = odvFormatDuration(shownMs),
-            mono = true,
-            prominent = true,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (landscape) 84.dp else 112.dp),
+    if (dragged != null) {
+        val frame by controller.previewFrame.collectAsState()
+        ODVViewerSeekPreview(
+            frame = remember(frame) { frame?.asImageBitmap() },
+            timeText = odvFormatDuration(shownMs),
+            position = dragged,
+            // Lề 16 hai bên khớp với rãnh của thanh tua trong ODVViewerBottomBar; đáy cách núm 8 (vùng chạm 24, núm 16 nằm giữa).
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = if (landscape) 84.dp else 100.dp),
         )
     }
 }

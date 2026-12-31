@@ -3,6 +3,7 @@
 package com.lambao.odv.feature.player
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,8 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
@@ -33,6 +36,7 @@ import com.lambao.odv.core.designsystem.component.ODVViewerButton
 import com.lambao.odv.core.designsystem.component.ODVViewerError
 import com.lambao.odv.core.designsystem.component.ODVViewerHud
 import com.lambao.odv.core.designsystem.component.ODVViewerNetworkNotice
+import com.lambao.odv.core.designsystem.component.ODVScrubState
 import com.lambao.odv.core.designsystem.component.ODVViewerPill
 import com.lambao.odv.core.designsystem.component.ODVViewerResetZoomButton
 import com.lambao.odv.core.designsystem.component.ODVViewerTopBar
@@ -63,8 +67,7 @@ internal fun PlayerControlsOverlay(
     playState: ODVPlayState,
     landscape: Boolean,
     showPlaybackControls: Boolean,
-    scrubState: () -> Float?,
-    onScrub: (Float?) -> Unit,
+    scrub: ODVScrubState,
     onBack: () -> Unit,
     onInfo: () -> Unit,
     onLock: () -> Unit,
@@ -104,14 +107,21 @@ internal fun PlayerControlsOverlay(
                 },
             )
             if (showPlaybackControls) {
-                CenterControls(controller, state, playState, landscape, onIntent, onTouch)
+                // Đang kéo thanh tua: cụm giữa mờ đi nhường chỗ cho khung xem trước (ở hướng ngang hai thứ chồng lên nhau).
+                val centerAlpha by animateFloatAsState(
+                    targetValue = if (scrub.isActive) 0f else 1f,
+                    animationSpec = tween(PlayerConstants.CONTROLS_FADE_MS),
+                    label = "centerControlsAlpha",
+                )
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = centerAlpha }) {
+                    CenterControls(controller, state, playState, landscape, onIntent, onTouch)
+                }
                 BottomControls(
                     controller = controller,
                     state = state,
                     duration = controller.durationMs,
                     landscape = landscape,
-                    scrubState = scrubState,
-                    onScrub = onScrub,
+                    scrub = scrub,
                     onOpenSpeed = onOpenSpeed,
                     onCyclePlayMode = onCyclePlayMode,
                     onCycleFit = onCycleFit,

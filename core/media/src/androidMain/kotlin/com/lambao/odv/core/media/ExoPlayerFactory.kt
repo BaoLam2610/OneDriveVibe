@@ -32,6 +32,8 @@ class ExoPlayerHandle(
     val player: ExoPlayer,
     val decoders: VideoDecoders,
     val streamUrls: StreamUrlProvider,
+    /** Khung xem trước khi kéo thanh tua (ADR-0032), đọc cùng cache và link với player; người gọi `release()` cùng player. */
+    val seekPreview: SeekPreviewLoader,
     val nextPreload: NextVideoPreload? = null,
 )
 
@@ -41,6 +43,7 @@ private class PlayerParts(
     val decoders: VideoDecoders,
     val renderers: RenderersFactory,
     val loadControl: LoadControl,
+    val seekPreview: SeekPreviewLoader,
     private val cached: CacheDataSource.Factory,
 ) {
     /**
@@ -78,7 +81,7 @@ class ExoPlayerFactory(
             .withPlaybackSettings()
             .build()
         mediaLog.i { "[Factory] player sẵn sàng" }
-        return ExoPlayerHandle(player, parts.decoders, parts.streamUrls)
+        return ExoPlayerHandle(player, parts.decoders, parts.streamUrls, parts.seekPreview)
     }
 
     /**
@@ -109,7 +112,7 @@ class ExoPlayerFactory(
         val player = builder.buildExoPlayer(ExoPlayer.Builder(appContext).withPlaybackSettings())
         nextPreload.attach(builder.build())
         mediaLog.i { "[Factory] player kèm tải trước sẵn sàng" }
-        return ExoPlayerHandle(player, parts.decoders, parts.streamUrls, nextPreload)
+        return ExoPlayerHandle(player, parts.decoders, parts.streamUrls, parts.seekPreview, nextPreload)
     }
 
     // Nhường tiếng cho cuộc gọi/ứng dụng khác và tự dừng khi rút tai nghe (cải tiến Lát 6).
@@ -151,6 +154,14 @@ class ExoPlayerFactory(
             .setMediaCodecSelector(decoders.selector)
             .setEnableDecoderFallback(true)
         val loadControl = DefaultLoadControl.Builder().setBackBuffer(MediaConstants.BACK_BUFFER_MS, true).build()
-        return PlayerParts(streamUrls, decoders, renderers, loadControl, cached)
+        // Cùng cache và link với player nhưng chỉ đọc (không có DataSink): ảnh xem trước không ghi các mẩu rời rạc vào cache và không giữ vùng ghi mà
+        // player đang cần (ADR-0032).
+        val previewSources = CacheDataSource.Factory()
+            .setCache(cache)
+            .setUpstreamDataSourceFactory(upstream)
+            .setCacheWriteDataSinkFactory(null)
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        val seekPreview = SeekPreviewLoader(previewSources, dispatchers)
+        return PlayerParts(streamUrls, decoders, renderers, loadControl, seekPreview, cached)
     }
 }

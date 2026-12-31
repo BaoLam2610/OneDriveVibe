@@ -17,6 +17,6 @@ internal class VideoPlayerFactory(
     /** Phải gọi trên luồng chính (ExoPlayer gắn với Looper nơi nó được tạo). Mở cache lần đầu có thể chờ đĩa ngắn. */
     suspend fun create(): VideoPlayerController {
         val handle = exoPlayers.create()
-        return VideoPlayerController(handle.player, videoCache, handle.decoders)
+        return VideoPlayerController(handle.player, videoCache, handle.decoders, handle.seekPreview)
     }
 }

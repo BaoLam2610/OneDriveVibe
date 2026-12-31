@@ -2,6 +2,7 @@
 
 package com.lambao.odv.feature.shorts
 
+import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -25,6 +26,7 @@ import com.lambao.odv.core.domain.model.DriveItem
 import com.lambao.odv.core.media.ExoPlayerHandle
 import com.lambao.odv.core.media.NextVideoPreload
 import com.lambao.odv.core.media.PlayerFailure
+import com.lambao.odv.core.media.SeekPreviewTarget
 import com.lambao.odv.core.media.VideoCache
 import com.lambao.odv.core.media.VideoDecoders
 import com.lambao.odv.core.media.codecExceptionDetail
@@ -33,6 +35,7 @@ import com.lambao.odv.core.media.failedDecoderName
 import com.lambao.odv.core.media.streamMediaItem
 import com.lambao.odv.core.media.toFailure
 import com.lambao.odv.core.media.videoCacheKey
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Cầu nối giữa **một** ExoPlayer của tab Short và Compose (ADR-0024): giữ trạng thái phát dưới dạng state để giao diện đọc trực tiếp.
@@ -48,6 +51,7 @@ internal class ShortPlayerController(
     val player: ExoPlayer = handle.player
     private val decoders: VideoDecoders = handle.decoders
     private val streamUrls = handle.streamUrls
+    private val seekPreview = handle.seekPreview
 
     /** Tải trước video kế tiếp vào RAM (ADR-0028); null khi player không dựng kèm manager. Do [ShortPlayerHolder] điều khiển, đây chỉ để lấy nguồn ở [load]. */
     private val nextPreload = handle.nextPreload
@@ -143,7 +147,6 @@ internal class ShortPlayerController(
     suspend fun load(item: DriveItem, generation: Int, startPositionMs: Long, autoPlay: Boolean) {
         failure = null
         failedItemId = null
-        cancelScrub()
         // Video mới: bộ giải mã bị chặn vì video trước không được áp sang video này.
         decoders.reset()
         decoderRetries = 0
@@ -157,6 +160,8 @@ internal class ShortPlayerController(
         loadStartedAt = SystemClock.elapsedRealtime()
         userPaused = !autoPlay
         val key = videoCacheKey(item.id, item.cTag)
+        seekPreview.clear()
+        previewTarget = SeekPreviewTarget(item.id, key, item.sizeBytes)
         val mediaItem = streamMediaItem(item.id, item.cTag)
         // Nguồn tải trước (ADR-0028) chỉ chuẩn bị từ đầu video, nên bắt đầu giữa chừng (khôi phục, mở khóa) thì mở như thường.
         val preloaded = if (startPositionMs <= 0L) nextPreload?.takeSource(item.id) else null
@@ -183,7 +188,8 @@ internal class ShortPlayerController(
      * người dùng đã dừng vẫn nằm chờ.
      */
     fun onAppLocked() {
-        cancelScrub()
+        // Khung xem trước là nội dung video: xóa hết khi khóa.
+        seekPreview.clear()
         val id = loadedId
         shortsLog.i { "[Short] app bị khóa: dừng player, bỏ nguồn và xóa link ký (đang nạp=${id != null}, vị trí=${player.currentPosition}ms)" }
         // Khóa lần hai trước khi video kịp nạp lại thì loadedId đang null: giữ vị trí đã lưu ở lần khóa trước thay vì ghi đè bằng null.
@@ -243,66 +249,22 @@ internal class ShortPlayerController(
         refreshProgress()
     }
 
-    /** Đang kéo thanh tua với preview khung hình (SV-07, 2026-10-11). */
-    private var scrubbing = false
+    /** Video đang nạp, để lấy khung xem trước khi kéo thanh tua ([previewAt]). */
+    private var previewTarget: SeekPreviewTarget? = null
 
-    /** Video đang phát lúc bắt đầu kéo: nhả tay thì phát tiếp (đang chạy kéo xong vẫn chạy, đang dừng thì vẫn dừng). */
-    private var resumeAfterScrub = false
-    private var lastScrubSeekAt = 0L
-    private var scrubSeeks = 0
+    /** Khung hình ở vị trí đang kéo (SV-07, ADR-0032); null khi không kéo hoặc chưa có. */
+    val previewFrame: StateFlow<Bitmap?> = seekPreview.frame
 
-    /**
-     * Bắt đầu kéo thanh tua: bật chế độ tua liên tục của Media3 (`setScrubbingModeEnabled`, có từ 1.8.0, tối ưu cho tua thường xuyên do người
-     * dùng kéo) và tạm dừng, để khung hình chạy theo ngón tay chính là preview (video đang chiếm cả màn nên không cần ảnh phụ). Không đặt
-     * [userPaused].
-     */
-    fun beginScrub() {
-        if (scrubbing) return
-        scrubbing = true
-        resumeAfterScrub = player.playWhenReady
-        scrubSeeks = 0
-        lastScrubSeekAt = 0L
-        shortsLog.i { "[Short][Seek] bắt đầu kéo có preview, vị trí=${player.currentPosition}ms đang phát=$resumeAfterScrub" }
-        player.setScrubbingModeEnabled(true)
-        player.pause()
+    /** Đang kéo thanh tua tới [positionMs]: chỉ lấy khung xem trước, player vẫn phát tiếp chỗ cũ. */
+    fun previewAt(positionMs: Long) {
+        previewTarget?.let { seekPreview.show(it, positionMs, durationMs) }
     }
 
-    /** Vị trí đang kéo tới: tua để hiện khung hình ở đó, tối đa một lần mỗi [ShortsConstants.SCRUB_SEEK_INTERVAL_MS] để không dồn lệnh tua. */
-    fun scrubTo(targetMs: Long) {
-        if (!scrubbing) return
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastScrubSeekAt < ShortsConstants.SCRUB_SEEK_INTERVAL_MS) return
-        lastScrubSeekAt = now
-        scrubSeeks++
-        val limit = if (durationMs > 0L) durationMs else Long.MAX_VALUE
-        player.seekTo(targetMs.coerceIn(0L, limit))
-    }
+    /** Hết lần kéo (nhả tay, bị hủy, thanh rời màn). Gọi thừa cũng không sao. */
+    fun endPreview() = seekPreview.hide()
 
-    /** Nhả tay: tua tới vị trí cuối, tắt chế độ tua liên tục và khôi phục phát/dừng như lúc bắt đầu kéo. */
-    fun endScrub(targetMs: Long) {
-        if (scrubbing) {
-            scrubbing = false
-            // Tắt chế độ tua liên tục trước khi tua lần cuối để lần tua chốt vị trí chính xác.
-            player.setScrubbingModeEnabled(false)
-            shortsLog.i { "[Short][Seek] kết thúc kéo sau $scrubSeeks lần tua preview, phát tiếp=$resumeAfterScrub" }
-            seekTo(targetMs)
-            if (resumeAfterScrub) player.play()
-        } else {
-            seekTo(targetMs)
-        }
-    }
-
-    /**
-     * Hủy lần kéo đang dở mà không tua (thanh tua rời màn giữa lúc kéo, nạp video khác, app bị khóa): nếu không, chế độ tua liên tục và cờ phát
-     * lại của lần kéo cũ sẽ kẹt sang video sau. Không làm gì khi không đang kéo.
-     */
-    fun cancelScrub() {
-        if (!scrubbing) return
-        scrubbing = false
-        player.setScrubbingModeEnabled(false)
-        shortsLog.i { "[Short][Seek] hủy lần kéo dở, phát tiếp=$resumeAfterScrub" }
-        if (resumeAfterScrub) player.play()
-    }
+    /** Thanh tua rời màn (đổi video, đổi tab): bỏ luôn các ảnh đã giữ, player thì còn sống tiếp. */
+    fun clearPreview() = seekPreview.clear()
 
     /** Thử lại sau lỗi (lỗi chung, hoặc có mạng lại ở SV-14). Giữ nguyên vị trí đang dừng. */
     fun retry() {
@@ -325,6 +287,7 @@ internal class ShortPlayerController(
 
     fun release() {
         shortsLog.i { "[Short] nhả player ở vị trí=${player.currentPosition}ms" }
+        seekPreview.release()
         player.removeListener(this)
         player.release()
     }

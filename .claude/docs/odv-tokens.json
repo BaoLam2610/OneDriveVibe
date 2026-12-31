@@ -176,6 +176,8 @@
     "seek-touch": {"$type": "dimension", "$value": "24dp", "$description": ""},
     "seek-track": {"$type": "dimension", "$value": "4dp", "$description": ""},
     "seek-thumb": {"$type": "dimension", "$value": "16dp", "$description": ""},
+    "seek-preview-long": {"$type": "dimension", "$value": "160dp", "$description": "Cạnh dài khung xem trước khi kéo thanh tua"},
+    "seek-preview-short": {"$type": "dimension", "$value": "90dp", "$description": "Cạnh ngắn khung xem trước khi kéo thanh tua"},
     "mini-progress": {"$type": "dimension", "$value": "3dp", "$description": "Khi ẩn điều khiển video; thanh tiến độ tab Short"},
     "hud-width": {"$type": "dimension", "$value": "56dp", "$description": ""},
     "hud-height": {"$type": "dimension", "$value": "200dp", "$description": ""},

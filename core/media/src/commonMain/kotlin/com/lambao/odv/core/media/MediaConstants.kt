@@ -53,6 +53,40 @@ object MediaConstants {
      */
     const val NEXT_PRELOAD_MS = 3_000L
 
+    // --- Khung xem trước khi kéo thanh tua (SeekPreviewLoader, ADR-0032) ---
+
+    /** Cạnh dài của ảnh xem trước (px): khung 160dp trên màn, đủ nét mà mỗi ảnh chỉ khoảng 0,3 MB. */
+    const val PREVIEW_MAX_EDGE_PX = 360
+
+    /** Trần RAM cho các ảnh đã lấy của một video (khoảng 50 ảnh). */
+    const val PREVIEW_CACHE_BYTES = 16 * 1024 * 1024
+
+    /** Trên cỡ này (hơi hơn 4K) thì không lấy ảnh xem trước, như poster của tab Short. */
+    const val PREVIEW_MAX_SOURCE_PIXELS = 4096L * 2304L
+
+    /** Đọc tệp theo khối cỡ này và giữ chừng này khối gần nhất (4 MB). */
+    const val PREVIEW_CHUNK_BYTES = 256 * 1024
+    const val PREVIEW_CHUNK_COUNT = 16
+
+    /** Các vị trí kéo trong cùng một bước dùng chung một ảnh nhanh; bước là 1% video, chặn trong khoảng này. */
+    const val PREVIEW_MIN_STEP_MS = 1_000L
+    const val PREVIEW_MAX_STEP_MS = 10_000L
+
+    /** Chạm giữ lâu hơn chừng này mới mở phiên lấy ảnh; chạm nhanh để tua thì không cần. */
+    const val PREVIEW_OPEN_DELAY_MS = 120L
+
+    /** Ngón tay dừng chừng này thì lấy đúng khung ở thời điểm đó thay cho khung khóa gần nhất. */
+    const val PREVIEW_SETTLE_MS = 200L
+
+    /** Lấy khung chính xác lâu hơn chừng này thì lần kéo đó chỉ dùng khung khóa. */
+    const val PREVIEW_EXACT_BUDGET_MS = 1_500L
+
+    /** Chờ ảnh mới quá chừng này thì gỡ ảnh của vị trí cũ, chỉ còn thời gian. */
+    const val PREVIEW_STALE_MS = 600L
+
+    /** Số lần liên tiếp không giải mã được (không phải do mạng) thì thôi lấy ảnh cho video đó. */
+    const val PREVIEW_MAX_FAILURES = 2
+
     // --- Phân loại lỗi ---
 
     /** Số tầng nguyên nhân duyệt khi phân loại và ghi log một lỗi phát. */

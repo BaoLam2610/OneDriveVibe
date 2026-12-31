@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.media3.common.util.UnstableApi
 import com.lambao.odv.core.designsystem.component.ODVPlayState
+import com.lambao.odv.core.designsystem.component.rememberODVScrubState
 import com.lambao.odv.core.designsystem.theme.ODVDuration
 import com.lambao.odv.core.domain.model.DriveItem
 import com.lambao.odv.core.domain.model.PlayMode
@@ -45,7 +46,11 @@ internal fun PlayerLayer(
     var controlsVisible by rememberSaveable { mutableStateOf(true) }
     var speedSheetOpen by rememberSaveable { mutableStateOf(false) }
     var locked by rememberSaveable { mutableStateOf(false) }
-    var scrub by remember { mutableStateOf<Float?>(null) }
+    // Lần kéo thanh tua đang dở (VD-02). Giữ yên 5 giây thì tự hủy, không tua (VD-22).
+    val scrub = rememberODVScrubState {
+        playerLog.i { "[UI] giữ yên thanh tua quá lâu, hủy lần tua" }
+        controller.endPreview()
+    }
     var seekFeedback by remember { mutableStateOf<SeekFeedback?>(null) }
     var centerFeedback by remember { mutableStateOf<CenterFeedback?>(null) }
     var boosting by remember { mutableStateOf(false) }
@@ -76,10 +81,17 @@ internal fun PlayerLayer(
     // Zoom về 1x khi chuyển video hoặc đổi hướng (VD-18).
     LaunchedEffect(current.id, landscape) { zoom.reset() }
     // Kết thúc chuỗi chạm tua khi sang video khác: chuyển ngay (tắt đếm ngược) thì lần chạm kế không được tua nhầm video mới (VD-03).
-    LaunchedEffect(current.id) { seekFeedback = null }
+    LaunchedEffect(current.id) {
+        seekFeedback = null
+        // Vị trí đang kéo là của video trước: bỏ, nhả tay không được tua video mới.
+        scrub.cancel()
+        controller.endPreview()
+    }
     val isPlaying = controller.isPlaying
     // VD-13: Lặp một video phát lại ngay, không đếm ngược. Các chế độ tự chuyển xử lý ở bên dưới.
-    val ended = playState == ODVPlayState.Replay
+    // Video vẫn chạy trong lúc kéo thanh tua nên có thể hết giữa chừng: chưa coi là hết cho tới khi nhả tay, để không tự chuyển video hay phát lại
+    // ngay dưới ngón tay. Nhả tay thì tua tới chỗ đã chọn; lần kéo bị hủy thì nhả tay xong mới xử lý hết video như thường.
+    val ended = playState == ODVPlayState.Replay && !scrub.isHeld
     LaunchedEffect(ended, state.playMode, current.id) {
         if (ended && state.playMode == PlayMode.RepeatOne) controller.replay()
     }
@@ -104,7 +116,7 @@ internal fun PlayerLayer(
     }
 
     // VD-01: tự ẩn sau 3 giây, trừ khi không đang phát (đang tải, tạm dừng, hết video), đang kéo thanh tua, đang mở bảng, hoặc có lỗi.
-    val holdControls = playState != ODVPlayState.Playing || scrub != null || speedSheetOpen || infoOpen || failure != null
+    val holdControls = playState != ODVPlayState.Playing || scrub.isHeld || speedSheetOpen || infoOpen || failure != null
     LaunchedEffect(controlsVisible, holdControls, activity) {
         if (controlsVisible && !holdControls) {
             delay(ODVDuration.controlsAutoHide.toLong())
@@ -261,8 +273,7 @@ internal fun PlayerLayer(
             playState = playState,
             landscape = landscape,
             showPlaybackControls = failure == null,
-            scrubState = { scrub },
-            onScrub = { scrub = it },
+            scrub = scrub,
             onBack = onBack,
             onInfo = {
                 touch()
@@ -294,7 +305,8 @@ internal fun PlayerLayer(
             labelPill = labelPill,
             hud = hud,
             boosting = boosting,
-            showResetZoom = !landscape && zoom.isZoomed && showControls,
+            // Đang kéo thanh tua thì khung xem trước nằm đúng chỗ nút này.
+            showResetZoom = !landscape && zoom.isZoomed && showControls && !scrub.isActive,
             onResetZoom = { zoom.reset() },
         )
 

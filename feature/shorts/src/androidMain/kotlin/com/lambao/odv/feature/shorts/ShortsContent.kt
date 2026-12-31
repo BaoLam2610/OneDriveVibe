@@ -2,12 +2,14 @@
 
 package com.lambao.odv.feature.shorts
 
+import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.pager.PagerState
 import com.lambao.odv.core.designsystem.component.ODVReselectEffect
 import kotlin.math.ln
@@ -42,6 +44,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -74,7 +77,10 @@ import com.lambao.odv.core.designsystem.component.ODVViewerBufferSpinner
 import com.lambao.odv.core.designsystem.component.ODVViewerButton
 import com.lambao.odv.core.designsystem.component.ODVViewerError
 import com.lambao.odv.core.designsystem.component.ODVViewerNetworkNotice
+import com.lambao.odv.core.designsystem.component.ODVScrubState
 import com.lambao.odv.core.designsystem.component.ODVViewerPill
+import com.lambao.odv.core.designsystem.component.ODVViewerSeekPreview
+import com.lambao.odv.core.designsystem.component.rememberODVScrubState
 import com.lambao.odv.core.designsystem.icon.ODVIcon
 import com.lambao.odv.core.designsystem.theme.ODVMediaColors
 import com.lambao.odv.core.designsystem.theme.ODVSize
@@ -545,16 +551,19 @@ private fun ShortInfo(name: String, folder: String, modifier: Modifier = Modifie
 /**
  * Thanh tiến độ kiêm thanh tua của Short (SV-07): một [ShortSeekBar] duy nhất, dạng thanh mảnh khi đang phát; **chạm vào vùng thanh** hoặc **khi
  * người dùng đang tạm dừng** thì nở ra thành thanh tua (rãnh 4, núm 16, vùng chạm 48, rãnh sát đường tiếp xúc với thanh đáy). Khi đang chạm còn hiện viên thời gian
- * "đang kéo / tổng" phía trên. Kéo hoặc chạm chỉ đổi vị trí hiển thị; tua thật khi **nhả tay** ([ShortPlayerController.seekTo]), và không đổi
- * trạng thái phát/dừng. Thanh nằm trên Pager nên cú vuốt bắt đầu ở đây không làm đổi video.
+ * "đang kéo / tổng" và khung xem trước bám theo con trỏ (ADR-0032). Video vẫn phát trong lúc kéo; tua thật khi **nhả tay**
+ * ([ShortPlayerController.seekTo]), không đổi trạng thái phát/dừng. Giữ yên quá 5 giây thì hủy lần tua ([ODVScrubState]). Thanh nằm trên Pager nên cú vuốt bắt đầu ở đây không làm đổi video.
  */
 @Composable
 private fun ShortSeek(controller: ShortPlayerController, modifier: Modifier = Modifier) {
     var touching by remember { mutableStateOf(false) }
-    // Phần đang kéo (0..1); null khi không kéo thì thanh theo vị trí phát thật.
-    var scrub by remember { mutableStateOf<Float?>(null) }
+    val scrub = rememberODVScrubState {
+        shortsLog.i { "[Short][Seek] giữ yên thanh tua quá lâu, hủy lần tua" }
+        controller.endPreview()
+    }
     val duration = controller.durationMs
-    val played = scrub ?: fraction(controller.positionMs, duration)
+    // Không kéo thì thanh theo vị trí phát thật.
+    val played = scrub.fraction ?: fraction(controller.positionMs, duration)
     val seekVisible = touching || controller.userPaused
     // 0 = thanh mảnh, 1 = thanh tua có núm; hoạt ảnh liên tục của cùng một thanh (xem ShortSeekBar), không còn hai thanh mờ dần chéo nhau.
     val expanded by animateFloatAsState(
@@ -562,18 +571,18 @@ private fun ShortSeek(controller: ShortPlayerController, modifier: Modifier = Mo
         animationSpec = tween(ShortsConstants.PAUSE_FADE_MS),
         label = "shortSeekExpanded",
     )
-    // Kéo có preview (SV-07 sửa 2026-10-11): khung hình chạy theo ngón tay; nhả tay mới chốt vị trí và khôi phục phát/dừng. Dùng chung cho vùng chạm
-    // của chính thanh và dải bảo vệ trên thanh đáy (ODVShortSeekGuard); cập nhật theo từng lần dựng lại để thấy thời lượng mới nhất.
+    // Kéo chỉ đổi khung xem trước, nhả tay mới tua (SV-07). Dùng chung cho vùng chạm của chính thanh và dải bảo vệ trên thanh đáy (ODVShortSeekGuard); cập nhật theo từng lần dựng lại để thấy thời lượng mới nhất.
     val seekHandler by rememberUpdatedState<(Float) -> Unit> { fraction ->
-        if (duration > 0L) {
-            if (scrub == null) controller.beginScrub()
-            scrub = fraction
-            controller.scrubTo((fraction * duration).toLong())
-        }
+        if (duration > 0L && scrub.update(fraction)) controller.previewAt((fraction * duration).toLong())
     }
     val finishHandler by rememberUpdatedState {
-        scrub?.let { controller.endScrub((it * duration).toLong()) }
-        scrub = null
+        val target = scrub.finish()
+        controller.endPreview()
+        if (target != null) controller.seekTo((target * duration).toLong())
+    }
+    val cancelHandler by rememberUpdatedState {
+        scrub.reset()
+        controller.endPreview()
     }
     // Dải bảo vệ phủ lên đầu thanh đáy chuyển cử chỉ vào đây, để chạm hụt xuống dưới đường tiếp xúc vẫn là tua, không rơi vào tab.
     val guard = LocalODVShortSeekGuard.current
@@ -595,13 +604,18 @@ private fun ShortSeek(controller: ShortPlayerController, modifier: Modifier = Mo
             override fun onFinish() {
                 if (!disposed) finishHandler()
             }
+
+            override fun onCancel() {
+                if (!disposed) cancelHandler()
+            }
         }
         guard?.target = target
         onDispose {
             disposed = true
             if (guard?.target === target) guard.target = null
-            // Thanh rời màn giữa lúc kéo (đổi tab, xuống nền, video khác) thì onSeekFinished không bao giờ chạy: trả player về trạng thái trước khi kéo.
-            controller.cancelScrub()
+            // Thanh rời màn giữa lúc kéo (đổi tab, xuống nền, video khác) thì onSeekFinished không bao giờ chạy: bỏ lần kéo, không tua.
+            scrub.reset()
+            controller.clearPreview()
         }
     }
     val description = stringResource(R.string.shorts_seek_description)
@@ -611,16 +625,23 @@ private fun ShortSeek(controller: ShortPlayerController, modifier: Modifier = Mo
         odvFormatDuration(duration),
     )
     Box(modifier.fillMaxWidth()) {
-        // Viên thời gian hiện/ẩn bằng fade thay vì bật tắt đột ngột (kiểm tay 2026-10-11: chạm vào thanh tua thấy nháy).
+        // Khung xem trước và viên thời gian hiện/ẩn bằng fade thay vì bật tắt đột ngột (kiểm tay 2026-10-11: chạm vào thanh tua thấy nháy).
         AnimatedVisibility(
-            visible = touching && duration > 0L,
+            visible = scrub.isActive && duration > 0L,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = ODVSize.seekTouch + 8.dp),
             enter = fadeIn(tween(ShortsConstants.PAUSE_FADE_MS)),
             exit = fadeOut(tween(ShortsConstants.PAUSE_FADE_MS)),
         ) {
-            ODVViewerPill(
-                text = "${odvFormatDuration((played * duration).toLong())} / ${odvFormatDuration(duration)}",
-                mono = true,
+            val frame by controller.previewFrame.collectAsState()
+            // Lúc mờ đi vẫn giữ ảnh và chỗ vừa nhả (lastFraction), không biến mất trước viên thời gian hay nhảy về vị trí đang phát.
+            val held = remember { arrayOfNulls<Bitmap>(1) }
+            if (scrub.isActive) held[0] = frame
+            val shown = held[0]
+            ODVViewerSeekPreview(
+                frame = remember(shown) { shown?.asImageBitmap() },
+                timeText = "${odvFormatDuration((scrub.lastFraction * duration).toLong())} / ${odvFormatDuration(duration)}",
+                position = scrub.lastFraction,
+                edge = 8.dp,
             )
         }
         // Thanh luôn có mặt (dạng mảnh khi không chạm) nên vùng chạm 48 luôn nhận chạm và thanh tự nở ra. Không chừa lề trái phải: thanh phẳng,
@@ -637,11 +658,11 @@ private fun ShortSeek(controller: ShortPlayerController, modifier: Modifier = Mo
             ShortSeekBar(
                 position = played,
                 buffered = fraction(controller.bufferedPositionMs, duration),
-                // Kéo có preview (SV-07 sửa 2026-10-11): khung hình chạy theo ngón tay; nhả tay mới chốt vị trí và khôi phục phát/dừng.
                 onSeek = seekHandler,
                 contentDescription = description,
                 valueDescription = valueDescription,
                 onSeekFinished = finishHandler,
+                onSeekCancelled = cancelHandler,
                 expanded = expanded,
             )
         }

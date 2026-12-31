@@ -28,7 +28,7 @@ import com.lambao.odv.core.designsystem.theme.ODVSize
  * (yêu cầu kiểm tay 2026-10-11). `ODVViewerSeekBar` đặt rãnh ở giữa vùng chạm nên rãnh nổi lên cách đường đó 10dp.
  * Núm cùng tâm với rãnh nên tràn xuống dưới đáy vài dp: màn Chính cho vùng nội dung vẽ đè lên thanh đáy (`zIndex`) để phần tràn đó thấy được.
  *
- * Chạm hoặc kéo ngang để chọn vị trí; [onSeek] gọi liên tục, [onSeekFinished] khi nhả tay. TalkBack điều chỉnh qua `setProgress`.
+ * Chạm hoặc kéo ngang để chọn vị trí; [onSeek] gọi liên tục, [onSeekFinished] khi nhả tay, [onSeekCancelled] khi hệ thống lấy mất cử chỉ (không tua). TalkBack điều chỉnh qua `setProgress`.
  *
  * @param position vị trí hiện tại trong 0..1; [buffered] phần đã tải trước trong 0..1.
  */
@@ -41,10 +41,12 @@ internal fun ShortSeekBar(
     valueDescription: String,
     modifier: Modifier = Modifier,
     onSeekFinished: () -> Unit = {},
+    onSeekCancelled: () -> Unit = {},
     expanded: Float = 1f,
 ) {
     val seek by rememberUpdatedState(onSeek)
     val finished by rememberUpdatedState(onSeekFinished)
+    val cancelled by rememberUpdatedState(onSeekCancelled)
     val played = position.unit()
     val loaded = buffered.unit()
     Canvas(
@@ -71,16 +73,19 @@ internal fun ShortSeekBar(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
                     seek((down.position.x / size.width).unit())
+                    var taken = false
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                         if (!change.pressed) {
+                            // Compose báo ACTION_CANCEL thành một lần nhả đã bị tiêu thụ sẵn.
+                            taken = change.isConsumed
                             change.consume()
                             break
                         }
                         seek((change.position.x / size.width).unit())
                         change.consume()
                     }
-                    finished()
+                    if (taken) cancelled() else finished()
                 }
             },
     ) {
