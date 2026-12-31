@@ -102,6 +102,8 @@ internal object PreferenceKeys {
     /** Vắng mặt nghĩa là "nhớ lần gần nhất"; có mặt thì là tên `VideoFit` cố định. */
     val DEFAULT_VIDEO_FIT = stringPreferencesKey("default_video_fit")
     val OPEN_VIDEO_LANDSCAPE = booleanPreferencesKey("open_video_landscape")
+    val AUTO_NEXT_COUNTDOWN = booleanPreferencesKey("auto_next_countdown")
+
     /** Tên `ResumeBehavior` (Lát 10, VD-12); thay khóa boolean `remember_video_position` cũ. */
     val VIDEO_RESUME_BEHAVIOR = stringPreferencesKey("video_resume_behavior")
     val PDF_READING_STYLE = stringPreferencesKey("pdf_reading_style")

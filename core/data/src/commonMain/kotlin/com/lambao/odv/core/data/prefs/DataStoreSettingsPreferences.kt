@@ -99,6 +99,12 @@ internal class DataStoreSettingsPreferences(
         prefs.edit { it[PreferenceKeys.OPEN_VIDEO_LANDSCAPE] = landscape }
     }
 
+    override val autoNextCountdown: Flow<Boolean> = prefs.observe { it[PreferenceKeys.AUTO_NEXT_COUNTDOWN] ?: true }
+
+    override suspend fun setAutoNextCountdown(enabled: Boolean) {
+        prefs.edit { it[PreferenceKeys.AUTO_NEXT_COUNTDOWN] = enabled }
+    }
+
     override val videoResumeBehavior: Flow<ResumeBehavior> =
         prefs.observeEnum(PreferenceKeys.VIDEO_RESUME_BEHAVIOR, ResumeBehavior.Ask, ResumeBehavior.entries)
 

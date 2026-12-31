@@ -68,6 +68,8 @@ data class SettingsState(
     val defaultVideoFit: VideoFit? = null,
     val openVideoLandscape: Boolean = false,
     val playMode: PlayMode = PlayMode.AutoNext,
+    /** Đếm ngược 5 giây trước khi tự chuyển sang video sau (VD-13); tắt thì chuyển ngay. */
+    val autoNextCountdown: Boolean = true,
     /** Khi mở lại video đã xem dở (VD-12): hỏi trước, luôn xem tiếp hoặc luôn phát từ đầu. */
     val videoResumeBehavior: ResumeBehavior = ResumeBehavior.Ask,
     /** Thời lượng tối đa của video vào tab Short, phút (CD-13); chỉ hiện khi loại Video đang bật. */
@@ -152,6 +154,9 @@ sealed interface SettingsIntent {
     data class SelectOrientation(val landscape: Boolean) : VideoPdf
 
     data class SelectPlayMode(val mode: PlayMode) : VideoPdf
+
+    /** Công tắc "Đếm ngược khi chuyển video" (VD-13). */
+    data class SetAutoNextCountdown(val enabled: Boolean) : VideoPdf
 
     data class SelectResumeBehavior(val behavior: ResumeBehavior) : VideoPdf
 

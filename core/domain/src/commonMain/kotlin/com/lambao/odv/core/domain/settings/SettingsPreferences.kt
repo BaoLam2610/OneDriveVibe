@@ -54,6 +54,14 @@ interface SettingsPreferences {
     suspend fun setOpenVideoLandscape(landscape: Boolean)
 
     /**
+     * Đếm ngược 5 giây trước khi tự chuyển sang video sau ở Tự phát tiếp / Lặp danh sách (VD-13, mặc định bật). Tắt thì chuyển ngay.
+     * Không áp cho đếm ngược bỏ qua video lỗi (VD-15).
+     */
+    val autoNextCountdown: Flow<Boolean>
+
+    suspend fun setAutoNextCountdown(enabled: Boolean)
+
+    /**
      * Thời lượng tối đa của video vào tab Short, phút (CD-13, SV-01); từ `SHORT_MIN_MINUTES` đến `SHORT_MAX_MINUTES`, mặc định 3.
      * Thuộc nhóm cài đặt nên bị xóa về mặc định khi Ngắt kết nối (CD-05).
      */

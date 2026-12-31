@@ -266,13 +266,13 @@ Chọn một video trong Danh sách (Thư mục, Thư viện hoặc dải "Xem t
   | Chế độ | Khi video chạy hết |
     |---|---|
   | **Không lặp** | Dừng ở cuối, hiện nút Phát lại (VD-21) |
-  | **Tự phát tiếp** (mặc định) | Đếm ngược 5 giây rồi tự chuyển sang video sau, có nút Hủy. Hết video cuối danh sách thì dừng, hiện nút Phát lại |
+  | **Tự phát tiếp** (mặc định) | Đếm ngược 5 giây rồi tự chuyển sang video sau, có nút Hủy; tắt "Đếm ngược khi chuyển video" ở Cài đặt thì chuyển ngay, không hiện thẻ. Hết video cuối danh sách thì dừng, hiện nút Phát lại |
   | **Lặp một video** | Phát lại từ đầu ngay, không đếm ngược |
   | **Lặp danh sách** | Như Tự phát tiếp; hết video cuối thì quay về video đầu danh sách |
 
-  Chọn thủ công Video trước/sau (VD-10) luôn chuyển video, không phụ thuộc chế độ.
+  Chọn thủ công Video trước/sau (VD-10) luôn chuyển video, không phụ thuộc chế độ. Khi tắt đếm ngược, app chỉ tự chuyển đúng lúc video vừa hết; đang dừng ở cuối mà đổi chế độ phát thì không tự chuyển.
 - **VD-14**: Link stream hết hạn giữa chừng (khoảng 1 giờ): app tự lấy link mới và phát tiếp ở đúng vị trí, người dùng không phải thao tác.
-- **VD-15**: Định dạng/codec không phát được: báo *"Thiết bị không hỗ trợ phát định dạng này"*, không để màn hình đen. Ở chế độ Tự phát tiếp hoặc Lặp danh sách, video lỗi **không nhảy ngay**: hiện thẻ lỗi kèm đếm ngược 5 giây và nút Hủy, hết đếm ngược thì bỏ qua và chuyển sang video sau (nếu cả danh sách đều lỗi thì dừng, tránh lặp vô hạn). Lỗi chỉ gắn với đúng video bị lỗi, không làm video kế tiếp bị bỏ qua oan.
+- **VD-15**: Định dạng/codec không phát được: báo *"Thiết bị không hỗ trợ phát định dạng này"*, không để màn hình đen. Ở chế độ Tự phát tiếp hoặc Lặp danh sách, video lỗi **không nhảy ngay**: hiện thẻ lỗi kèm đếm ngược 5 giây và nút Hủy, hết đếm ngược thì bỏ qua và chuyển sang video sau (nếu cả danh sách đều lỗi thì dừng, tránh lặp vô hạn). Đếm ngược này luôn có, kể cả khi tắt "Đếm ngược khi chuyển video", để người xem kịp đọc lỗi. Lỗi chỉ gắn với đúng video bị lỗi, không làm video kế tiếp bị bỏ qua oan.
 - **VD-16**: Mất mạng khi đang phát: phát hết phần đã buffer, sau đó tạm dừng và báo lỗi mạng; có mạng lại thì cho phép tiếp tục. Không tự chuyển video khi đang mất mạng.
 - **VD-17** (thông tin tệp): nút Thông tin (ⓘ) trên thanh điều khiển mở bảng trượt từ dưới lên (ở hướng ngang hiện dạng bảng bên phải), video **tạm dừng** trong lúc xem bảng. Dữ liệu lấy từ CSDL trên máy, không gọi API, dùng được khi offline. Gồm:
 
@@ -341,6 +341,7 @@ Cài đặt là **một tab trên thanh điều hướng đáy** (DH-01, đổi 
 | | Khung hình mặc định | Vừa khung / Cắt đầy / Kéo giãn (mặc định: nhớ lựa chọn gần nhất) |
 | | Hướng màn hình khi mở video | Dọc / Ngang (mặc định Dọc) |
 | | Chế độ phát | Không lặp / Tự phát tiếp / Lặp một video / Lặp danh sách (mặc định Tự phát tiếp). Cùng giá trị với nút Chế độ phát (VD-20) |
+| | Đếm ngược khi chuyển video | Bật/Tắt (mặc định Bật), VD-13. Bật: chờ 5 giây, có nút Hủy, rồi chuyển. Tắt: chuyển ngay. Chỉ có tác dụng ở Tự phát tiếp và Lặp danh sách; không áp cho video lỗi (VD-15). Thêm 2026-12-31 |
 | | Khi mở lại video xem dở | Hỏi trước / Luôn xem tiếp / Luôn phát từ đầu (mặc định Hỏi trước), VD-12. Thay công tắc "Nhớ vị trí xem" cũ (2026-10-13). Chỉ áp cho video mở từ Thư mục hoặc Thư viện; mở từ dải "Xem tiếp" luôn vào đúng vị trí đã dừng (DS-02) |
 | | Thời lượng tối đa của Short | 3 đến 10 phút, bước 1 phút (mặc định 3 phút). Chỉ video dài tối đa bằng giá trị này mới vào tab Short (SV-01). Chỉ hiện khi loại Video đang bật. Thêm 2026-10-10 |
 | PDF | Kiểu đọc | Cuộn dọc / Lật trang ngang |

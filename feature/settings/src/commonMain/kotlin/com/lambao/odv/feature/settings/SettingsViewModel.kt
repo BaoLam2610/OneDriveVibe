@@ -117,6 +117,7 @@ class SettingsViewModel(
         settings.defaultSpeed.bindToState { copy(defaultSpeed = it) }
         settings.defaultVideoFit.bindToState { copy(defaultVideoFit = it) }
         settings.openVideoLandscape.bindToState { copy(openVideoLandscape = it) }
+        settings.autoNextCountdown.bindToState { copy(autoNextCountdown = it) }
         settings.videoResumeBehavior.bindToState { copy(videoResumeBehavior = it) }
         settings.shortMaxMinutes.bindToState { copy(shortMaxMinutes = it) }
         settings.pdfReadingStyle.bindToState { copy(pdfReadingStyle = it) }
@@ -221,6 +222,7 @@ class SettingsViewModel(
             is SettingsIntent.SelectVideoFit -> choose { settings.setDefaultVideoFit(intent.fit) }
             is SettingsIntent.SelectOrientation -> choose { settings.setOpenVideoLandscape(intent.landscape) }
             is SettingsIntent.SelectPlayMode -> choose { player.setPlayMode(intent.mode) }
+            is SettingsIntent.SetAutoNextCountdown -> viewModelScope.launch { settings.setAutoNextCountdown(intent.enabled) }
             // Như các lựa chọn khác trong sheet: lưu rồi đóng sheet.
             is SettingsIntent.SelectResumeBehavior -> choose { settings.setVideoResumeBehavior(intent.behavior) }
             is SettingsIntent.SelectPdfStyle -> choose { settings.setPdfReadingStyle(intent.style) }

@@ -104,8 +104,9 @@ class PlayerViewModel(
         }
     }
 
-    /** Video chạy hết và đếm ngược xong (VD-13): sang video kế tiếp theo chế độ phát. Không có thì giữ nguyên (đã ở cuối). */
+    /** Video chạy hết và đếm ngược xong hoặc đang tắt (VD-13): sang video kế tiếp theo chế độ phát. Không có thì giữ nguyên (đã ở cuối). */
     private fun advance() {
+        playerLog.i { "[VM] tự chuyển video, chế độ=${currentState.playMode} kế tiếp=${currentState.nextInQueue?.id?.shortId() ?: "không có"}" }
         setState {
             val target = nextInQueue ?: return@setState this
             if (target.id == currentId) return@setState this
@@ -314,6 +315,7 @@ class PlayerViewModel(
             if (!speedTouched) setState { copy(speed = speed) }
         }
         viewModelScope.launch { settings.seekStepSeconds.collect { seconds -> setState { copy(seekStepSeconds = seconds) } } }
+        viewModelScope.launch { settings.autoNextCountdown.collect { enabled -> setState { copy(autoNextCountdown = enabled) } } }
         viewModelScope.launch {
             val landscape = settings.openVideoLandscape.first()
             setState { copy(openInLandscape = landscape) }

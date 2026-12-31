@@ -80,11 +80,13 @@
     <string name="settings_mode_no_repeat">No repeat</string>
     <string name="settings_mode_no_repeat_desc">Stop at the end and show a Replay button</string>
     <string name="settings_mode_auto_next">Auto next</string>
-    <string name="settings_mode_auto_next_desc">Count down 5 seconds, then play the next video</string>
+    <string name="settings_mode_auto_next_desc">Play the next video when one ends</string>
     <string name="settings_mode_repeat_one">Repeat one</string>
     <string name="settings_mode_repeat_one_desc">Replay from the start right away</string>
     <string name="settings_mode_repeat_list">Repeat list</string>
     <string name="settings_mode_repeat_list_desc">After the last video, go back to the first</string>
+    <string name="settings_auto_next_countdown">Countdown before next video</string>
+    <string name="settings_auto_next_countdown_desc">Wait 5 seconds before playing the next video. Turn off to play it right away</string>
     <string name="settings_resume">Reopening a video</string>
     <string name="settings_resume_ask">Ask first</string>
     <string name="settings_resume_always">Always resume</string>

@@ -28,7 +28,10 @@ internal fun NextUpCard(
     val finished by rememberUpdatedState(onFinished)
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
+        // Log để lần ra trường hợp hết 5 giây mà không chuyển video: có "bắt đầu" mà không có "hết giờ" là thẻ bị gỡ giữa chừng.
+        playerLog.i { "[UI] đếm ngược: bắt đầu" }
         progress.animateTo(1f, tween(PlayerConstants.AUTOPLAY_COUNTDOWN_MS, easing = LinearEasing))
+        playerLog.i { "[UI] đếm ngược: hết giờ" }
         finished()
     }
     val secondsLeft = ceil((1f - progress.value) * PlayerConstants.AUTOPLAY_COUNTDOWN_MS / 1000f).toInt().coerceAtLeast(1)
@@ -38,7 +41,10 @@ internal fun NextUpCard(
         secondsText = secondsLeft.toString(),
         progress = progress.value,
         cancelLabel = stringResource(R.string.player_next_up_cancel),
-        onCancel = onCancel,
+        onCancel = {
+            playerLog.i { "[UI] đếm ngược: bấm Hủy" }
+            onCancel()
+        },
         modifier = modifier,
     )
 }

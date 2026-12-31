@@ -32,6 +32,7 @@ import com.lambao.odv.core.designsystem.component.ODVReselectEffect
 import com.lambao.odv.core.designsystem.component.ODVScaffold
 import com.lambao.odv.core.designsystem.component.ODVSettingsGroup
 import com.lambao.odv.core.designsystem.component.ODVSnackbarHost
+import com.lambao.odv.core.designsystem.component.ODVSwitchRow
 import com.lambao.odv.core.designsystem.component.ODVValueRow
 import com.lambao.odv.core.designsystem.odvFormatSpeed
 import com.lambao.odv.core.designsystem.odvLocale
@@ -179,6 +180,15 @@ private fun VideoGroup(state: SettingsState, onIntent: (SettingsIntent) -> Unit)
                 title = stringResource(R.string.settings_play_mode),
                 value = state.playMode.label(),
                 onClick = { onIntent(SettingsIntent.ShowSheet(SettingsSheet.PlayMode)) },
+            )
+        }
+        row {
+            // VD-13: chỉ có tác dụng ở Tự phát tiếp / Lặp danh sách, nhưng luôn hiện vì chế độ phát còn đổi được ngay trong màn xem.
+            ODVSwitchRow(
+                title = stringResource(R.string.settings_auto_next_countdown),
+                description = stringResource(R.string.settings_auto_next_countdown_desc),
+                checked = state.autoNextCountdown,
+                onCheckedChange = { onIntent(SettingsIntent.SetAutoNextCountdown(it)) },
             )
         }
         row {

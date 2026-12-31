@@ -57,6 +57,8 @@ data class PlayerState(
     val isOnline: Boolean = true,
     /** Chế độ phát khi video chạy hết (VD-13, VD-20), nhớ giữa các lần xem. */
     val playMode: PlayMode = PlayMode.AutoNext,
+    /** Đếm ngược 5 giây trước khi tự chuyển video (VD-13), theo Cài đặt; false thì chuyển ngay khi hết video. */
+    val autoNextCountdown: Boolean = true,
     /** Cách đặt video vào khung (VD-06), nhớ giữa các lần xem. */
     val videoFit: VideoFit = VideoFit.Fit,
     /** Các video đã báo lỗi trong phiên này; tự phát tiếp bỏ qua chúng và dừng khi cả danh sách đều lỗi (VD-15). */
@@ -109,7 +111,7 @@ sealed interface PlayerIntent {
     /** Video sau (VD-10). */
     data object Next : PlayerIntent
 
-    /** Video chạy hết và hết đếm ngược: sang [PlayerState.nextInQueue] (VD-13). */
+    /** Video chạy hết và hết đếm ngược (hoặc đếm ngược đang tắt): sang [PlayerState.nextInQueue] (VD-13). */
     data object Advance : PlayerIntent
 
     /** Video [itemId] không phát được: tự phát tiếp sẽ bỏ qua nó (VD-15). */

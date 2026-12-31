@@ -75,8 +75,10 @@ internal fun PlayerLayer(
     PlayerPlaybackEffects(controller, state, current, infoOpen, onIntent)
     // Zoom về 1x khi chuyển video hoặc đổi hướng (VD-18).
     LaunchedEffect(current.id, landscape) { zoom.reset() }
+    // Kết thúc chuỗi chạm tua khi sang video khác: chuyển ngay (tắt đếm ngược) thì lần chạm kế không được tua nhầm video mới (VD-03).
+    LaunchedEffect(current.id) { seekFeedback = null }
     val isPlaying = controller.isPlaying
-    // VD-13: Lặp một video phát lại ngay, không đếm ngược. Tự phát tiếp / Lặp danh sách thì thẻ đếm ngược lo (bên dưới).
+    // VD-13: Lặp một video phát lại ngay, không đếm ngược. Tự phát tiếp / Lặp danh sách xử lý ở bên dưới.
     val ended = playState == ODVPlayState.Replay
     LaunchedEffect(ended, state.playMode, current.id) {
         if (ended && state.playMode == PlayMode.RepeatOne) controller.replay()
@@ -90,7 +92,17 @@ internal fun PlayerLayer(
     // Có video phát được thì quên các video từng lỗi: lỗi tạm thời (5xx, mạng chập chờn) không bị bỏ qua mãi trong phiên.
     LaunchedEffect(isPlaying) { if (isPlaying) onIntent(PlayerIntent.ClearFailed) }
     val queued = state.nextInQueue
-    val showNextUp = ended && queued != null && !countdownCancelled && failure == null
+    val showNextUp = state.autoNextCountdown && ended && queued != null && !countdownCancelled && failure == null
+    // VD-13, tắt "Đếm ngược khi chuyển video": hết video thì sang video sau ngay, không hiện thẻ. Chế độ phát cố ý không nằm trong key:
+    // chỉ chuyển đúng lúc video vừa hết, không chuyển khi người xem đang bấm xoay vòng chế độ ở trạng thái Phát lại.
+    LaunchedEffect(ended, current.id) {
+        if (!ended || state.autoNextCountdown || queued == null || failure != null) return@LaunchedEffect
+        // Ngay sau khi chuyển, `ended` của lần dựng này có thể còn là của video trước (effect chạy lại vì đổi id) và sẽ làm nhảy cóc một
+        // video. Đọc lại thẳng từ controller và chỉ chuyển khi player đang giữ đúng video này.
+        val reallyEnded = controller.playState == ODVPlayState.Replay && controller.player.currentMediaItem?.mediaId == current.id
+        if (!reallyEnded) return@LaunchedEffect
+        if (queued.id == current.id) controller.replay() else onIntent(PlayerIntent.Advance)
+    }
 
     // VD-01: tự ẩn sau 3 giây, trừ khi không đang phát (đang tải, tạm dừng, hết video), đang kéo thanh tua, đang mở bảng, hoặc có lỗi.
     val holdControls = playState != ODVPlayState.Playing || scrub != null || speedSheetOpen || infoOpen || failure != null
@@ -101,8 +113,9 @@ internal fun PlayerLayer(
         }
     }
     // Hết video thì điều khiển hiện lên và không tự ẩn (VD-21), nhưng người xem vẫn chạm để ẩn được (khác lỗi, luôn hiện). Làm bằng
-    // cách bật cờ lúc vừa hết video chứ không ép hiện, nếu ép thì chạm không ẩn được.
-    LaunchedEffect(ended) { if (ended) controlsVisible = true }
+    // cách bật cờ lúc vừa hết video chứ không ép hiện, nếu ép thì chạm không ẩn được. Sắp chuyển ngay (tắt đếm ngược) thì không bật, để
+    // điều khiển không nháy lên giữa hai video.
+    LaunchedEffect(ended) { if (ended && (state.autoNextCountdown || queued == null)) controlsVisible = true }
     // Có lỗi thì thẻ lỗi và thanh điều khiển luôn hiện. Đang khóa thì luôn ẩn (VD-08).
     val showControls = !locked && (controlsVisible || failure != null)
 
@@ -287,15 +300,18 @@ internal fun PlayerLayer(
         )
 
         // VD-13: thẻ "Tiếp theo sau 5 giây" khi video chạy hết ở Tự phát tiếp / Lặp danh sách.
+        // key theo id: thẻ của video trước không bao giờ được dùng lại cho video sau (vòng đếm đã đầy sẽ không chạy lại, thẻ đứng yên ở "1").
         if (showNextUp && queued != null) {
-            PlayerNextUpCard(
-                nextTitle = queued.name,
-                landscape = landscape,
-                onFinished = {
-                    if (queued.id == current.id) controller.replay() else onIntent(PlayerIntent.Advance)
-                },
-                onCancel = { countdownCancelled = true },
-            )
+            key(current.id) {
+                PlayerNextUpCard(
+                    nextTitle = queued.name,
+                    landscape = landscape,
+                    onFinished = {
+                        if (queued.id == current.id) controller.replay() else onIntent(PlayerIntent.Advance)
+                    },
+                    onCancel = { countdownCancelled = true },
+                )
+            }
         }
 
         failure?.let { FailureOverlay(it, current, state.isOnline, controller, onBack) }
