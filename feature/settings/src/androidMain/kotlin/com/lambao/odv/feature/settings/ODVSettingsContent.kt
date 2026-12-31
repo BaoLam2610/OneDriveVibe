@@ -183,7 +183,7 @@ private fun VideoGroup(state: SettingsState, onIntent: (SettingsIntent) -> Unit)
             )
         }
         row {
-            // VD-13: chỉ có tác dụng ở Tự phát tiếp / Lặp danh sách, nhưng luôn hiện vì chế độ phát còn đổi được ngay trong màn xem.
+            // VD-13: chỉ có tác dụng ở Tự phát tiếp / Lặp danh sách / Phát ngẫu nhiên, nhưng luôn hiện vì chế độ phát còn đổi được ngay trong màn xem.
             ODVSwitchRow(
                 title = stringResource(R.string.settings_auto_next_countdown),
                 description = stringResource(R.string.settings_auto_next_countdown_desc),

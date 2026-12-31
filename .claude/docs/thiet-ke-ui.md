@@ -298,7 +298,7 @@ Ba token `nav-bar`, `nav-indicator-*`, `nav-dot` của thanh điều hướng đ
 
 ## 3. Icon và logo
 
-### 3.1 Bộ icon (46 icon)
+### 3.1 Bộ icon (47 icon)
 
 - Lưới 24 × 24, nét 2dp, đầu và góc nét tròn, không tô.
 - Chỉ `play` và `pause` tô đặc.
@@ -312,6 +312,7 @@ Ba token `nav-bar`, `nav-indicator-*`, `nav-dot` của thanh điều hướng đ
 | `prev`, `next` | Video trước/sau (VD-10) | `rewind`, `forward` | Tua ±10 giây, gợn chạm đúp |
 | `playlist` | Chế độ: Tự phát tiếp | `stop-end` | Chế độ: Không lặp |
 | `repeat-one` | Chế độ: Lặp một video | `repeat` | Chế độ: Lặp danh sách |
+| `shuffle` | Chế độ: Phát ngẫu nhiên (thêm 2026-12-31) | | |
 | `fit` | Đổi khung hình (VD-06) | `rotate` | Xoay Dọc ↔ Ngang (VD-07) |
 | `info` | Thông tin tệp (VD-17, AN-05, PD-08) | `lock`, `unlock` | Khóa thao tác, khóa app, hộp thoại K6 |
 | `sun`, `volume` | HUD độ sáng / âm lượng | `tune` | Kiểu đọc PDF |
@@ -326,7 +327,7 @@ Ba token `nav-bar`, `nav-indicator-*`, `nav-dot` của thanh điều hướng đ
 | `users` | Avatar gộp "Tất cả tài khoản" (TA-03, TA-04). **Đã vẽ 2026-10-12** | `user-plus` | Hàng "Thêm tài khoản" trong sheet và Cài đặt (TA-07). **Đã vẽ 2026-10-12** |
 | `trash` | Nút xóa tài khoản ở hàng tài khoản trong Cài đặt (TA-08). **Đã vẽ 2026-10-12** | | |
 
-Board Icon có đủ 46 icon (đã thêm `users`, `user-plus`, `trash` ngày 2026-10-12). Bộ icon không có icon bóng người lẻ: avatar một tài khoản dùng chữ cái đầu, không dùng icon.
+Board Icon có đủ 47 icon (đã thêm `users`, `user-plus`, `trash` ngày 2026-10-12, `shuffle` ngày 2026-12-31). Bộ icon không có icon bóng người lẻ: avatar một tài khoản dùng chữ cái đầu, không dùng icon.
 
 ### 3.2 Logo
 
@@ -827,6 +828,7 @@ Page Màn xem **không đổi hình** ở Lát 8 (thanh điều hướng đáy �
 | V17 | Video · Đang tải khi điều khiển hiện | 390×844 | `ViewVideoLoadCtl` |
 | V18 | Video · Đổi chế độ phát (VD-20) | 390×844 | `ViewVideoMode` |
 | V19 | Video · Hết video, nút Phát lại (VD-21) | 390×844 | `ViewVideoReplay` |
+| V20 | Video · Chế độ Phát ngẫu nhiên, nhãn khi vừa đổi (VD-13, VD-20) | 390×844 | `ViewVideoShuffle` |
 | V6 | Video · Tốc độ phát ở hướng ngang (VD-05) | 844×390 | `ViewVideoSpeedLand` |
 | A1 | Ảnh · Vừa khung, thanh công cụ hiện (AN-01) | 390×844 | `ViewImgFit` |
 | A2 | Ảnh · Toàn màn hình (AN-04) | 390×844 | `ViewImgImmersive` |
@@ -849,7 +851,7 @@ Page Màn xem **không đổi hình** ở Lát 8 (thanh điều hướng đáy �
 - Mở video ở hướng theo Cài đặt › Video › Hướng màn hình khi mở video (mặc định **dọc**). Toàn app khóa dọc; riêng màn video xoay ngang bằng nút xoay, rời màn thì về dọc. Nút xoay đổi Dọc ↔ Ngang và không gián đoạn phát.
 - Back thoát ngay cả khi đang ngang, rồi trở về hướng dọc (VD-19), về đúng tab và vị trí đã mở (DH-02).
 - Mở lại video có vị trí đã lưu (từ Thư mục hoặc Thư viện, cài đặt "Khi mở lại video xem dở" là "Hỏi trước") thì hiện Dialog V3 trước khi phát: tiêu đề "Xem tiếp từ mm:ss?", dòng phụ "Bạn đã xem N% video này.", nút phụ Ghost "Xem từ đầu" và nút chính "Xem tiếp"; không đóng khi chạm ra ngoài, Back thoát màn xem. Hai lựa chọn còn lại ("Luôn xem tiếp", "Luôn phát từ đầu") và mở từ dải "Xem tiếp" không hiện V3.
-- Hết video: chế độ Không lặp, hoặc hết video cuối ở chế độ Tự phát tiếp, thì vào V19 (nút Phát lại, điều khiển không tự ẩn). Tự phát tiếp còn video sau thì vào V8; tắt "Đếm ngược khi chuyển video" ở Cài đặt thì bỏ V8, phát ngay video sau và không bật điều khiển lên.
+- Hết video: chế độ Không lặp, hoặc hết video cuối ở chế độ Tự phát tiếp, hoặc hết một vòng ở chế độ Phát ngẫu nhiên, thì vào V19 (nút Phát lại, điều khiển không tự ẩn). Tự phát tiếp còn video sau thì vào V8; tắt "Đếm ngược khi chuyển video" ở Cài đặt thì bỏ V8, phát ngay video sau và không bật điều khiển lên.
 
 ### 5.4 Cài đặt (tab Cài đặt của Màn chính)
 
@@ -1105,7 +1107,7 @@ Tab Short không có bản sáng/tối riêng (luôn nền đen); thanh đáy lu
 | 10 | Phần đã dựng ở Cài đặt (Lát 7) mà **còn thiếu artboard**, chuỗi VI/EN đánh dấu [mới], chờ duyệt: sheet Hướng màn hình khi mở video; sheet Kiểu đọc PDF. **Đã có artboard (2026-10-10):** hàng Ngôn ngữ (CD-10), hàng Bảo vệ màn hình (CD-12), các mốc Tự khóa 10 và 30 giây | Dựng theo kiểu ValueRow/SwitchRow + sheet đã có (mục 4.6). Không thêm màu, cỡ chữ hay khoảng cách mới. Cần người thiết kế bổ sung artboard cho hai sheet còn thiếu |
 | 11 | Bộ nhớ đệm: giới hạn tùy chỉnh 1 đến 10 GB và tỉ lệ chia theo loại (Q1, ADR-0021) dùng **thanh trượt `ODVSlider`**, nút Áp dụng và Mặc định; artboard `SetStorage`, `OptCache` chỉ có 4 mốc 1/2/5/10 GB | Theo mục 5.4. `ODVSlider`, `ODVSliderRow`, `ODVSplitBar` đã có board "Slider và tỉ lệ chia" trong ODV Foundations và đã dựng (2026-10-08); riêng sheet Giới hạn tối đa (1 đến 10 GB) vẫn chưa có artboard |
 | 12 | Banner secret sắp hết hạn (C7, CD-06) chỉ có ở Cài đặt trong artboard, nhưng đã chốt hiện cả ở màn Danh sách (Q4) | Dùng lại Banner C7 ở đầu Danh sách (D9, mục 5.2); cần vẽ artboard `ListExpireBanner` |
-| 13 | Video lỗi ở Tự phát tiếp / Lặp danh sách: thẻ lỗi kèm đếm ngược 5 giây và nút Hủy (VD-15); artboard V9 chỉ có thẻ lỗi tĩnh | Dùng lại vòng đếm ngược của thẻ "Tiếp theo" (V8) trong thẻ lỗi V9 |
+| 13 | Video lỗi ở Tự phát tiếp / Lặp danh sách / Phát ngẫu nhiên: thẻ lỗi kèm đếm ngược 5 giây và nút Hủy (VD-15); artboard V9 chỉ có thẻ lỗi tĩnh | Dùng lại vòng đếm ngược của thẻ "Tiếp theo" (V8) trong thẻ lỗi V9 |
 | 14 | Artboard B7 `SecOff`, `SecOffDark` và thẻ công tắc "Bảo vệ ứng dụng" trên B1 đến B6 vẫn còn trên canvas, nhưng BM-01 đã bỏ công tắc | Không dựng B7 và công tắc. Cần xóa hoặc đánh dấu "đã bỏ" trên canvas |
 | 15 | Chưa có artboard K6 (hộp thoại hỏi thiết lập mã PIN, KN-13), cả bản sáng lẫn tối | Người thiết kế dựng theo mô tả ở mục 5.1. Trong lúc chờ, dev dựng theo mô tả và component Dialog (mục 4.2) |
 | 16 | **Lát 8 (đã xử lý 2026-10-10):** Danh sách (D1 đến D8, D9) và Cài đặt (C1 đến C7) đã vẽ lại với thanh đáy, bỏ Tabs, bánh răng và mũi tên quay lại; đã có NavBar N1 đến N4, page Short (SH1 đến SH9 và bản "Đã xáo lại"), O6 (kèm bản đang kéo), D9, icon `short` (43 icon). Hai hàng "Ẩn thư mục…" và "Hiện tệp không hỗ trợ" đã bỏ khỏi artboard. Sheet "Tỉ lệ chia theo loại" bỏ mã O6 để không trùng | Dựng theo artboard cùng mục 4.7, 4.8, 5.2, 5.4, 5.5; nếu số liệu artboard lệch mô tả thì hỏi lại, không tự chế giá trị |
@@ -1114,6 +1116,7 @@ Tab Short không có bản sáng/tối riêng (luôn nền đen); thanh đáy lu
 | 19 | **Lát 10 (2026-10-13):** (a) hàng "Khi mở lại video xem dở" ở Cài đặt › Video (ValueRow, thay SwitchRow "Nhớ vị trí xem") và sheet 3 lựa chọn (Hỏi trước / Luôn xem tiếp / Luôn phát từ đầu); artboard C2 `Cài đặt · Video` vẫn là công tắc cũ; (b) chuỗi VI/EN [mới] của hàng này và của dải (dòng phụ "Còn … · dừng ở …", "Trang x / y", mô tả nút X); (c) **dải Xem tiếp / Đọc tiếp cuộn chung với danh sách** (không còn đứng yên giữa Banner và Breadcrumb): artboard D1, D2, D10 (kể cả bản tối) cần vẽ lại, dải nằm dưới SortBar ở đầu vùng cuộn, ở D10 là mục đầu của lưới tài khoản | Dựng theo kiểu ValueRow + sheet như hàng "Hướng màn hình khi mở video" (mục 4.6). Không thêm màu, cỡ chữ hay khoảng cách mới. Cần người thiết kế vẽ C2 lại và sheet mới ở topic vẽ |
 | 20 | **Tìm kiếm trong Thư viện (TV-07, 2026-10-13):** chưa có artboard cho nút `search` trên AppBar D3 (kể cả D7 đang lập chỉ mục), màn tìm có kết quả (lưới phẳng), không có kết quả, bản tối; chuỗi VI/EN [mới] (`library_search_*`) | Dựng theo mô tả mục 5.2 (lưới 4 cột như D3, AppBar tìm như D4). Không thêm màu, cỡ chữ hay khoảng cách mới. Cần người thiết kế vẽ ở topic vẽ |
 | 21 | **Đếm ngược khi chuyển video (VD-13, 2026-12-31):** hàng SwitchRow mới ở Cài đặt › Video (artboard C2) chưa có; chuỗi VI/EN [mới] (`settings_auto_next_countdown*`). Mô tả của "Tự phát tiếp" ở sheet O3 đổi từ "Đếm ngược 5 giây rồi sang video sau" thành "Hết video thì sang video sau" vì đếm ngược tắt được | Dựng theo SwitchRow có sẵn (mục 4.6). Cần người thiết kế vẽ lại C2 và O3 ở topic vẽ |
+| 22 | **Phát ngẫu nhiên (VD-13, 2026-12-31): đã vẽ** trên artifact "ODV Project": icon `shuffle`, V20, lựa chọn thứ 5 ở O3 (mô tả "Video sau được chọn ngẫu nhiên trong danh sách"). O3 vẫn còn mô tả cũ của "Tự phát tiếp" (dòng 21) | Dựng đúng theo artboard; mô tả "Tự phát tiếp" giữ theo dòng 21 |
 
 ---
 

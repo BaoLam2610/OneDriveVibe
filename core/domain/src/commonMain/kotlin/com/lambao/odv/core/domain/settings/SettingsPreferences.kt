@@ -54,7 +54,7 @@ interface SettingsPreferences {
     suspend fun setOpenVideoLandscape(landscape: Boolean)
 
     /**
-     * Đếm ngược 5 giây trước khi tự chuyển sang video sau ở Tự phát tiếp / Lặp danh sách (VD-13, mặc định bật). Tắt thì chuyển ngay.
+     * Đếm ngược 5 giây trước khi tự chuyển sang video sau ở Tự phát tiếp / Lặp danh sách / Phát ngẫu nhiên (VD-13, mặc định bật). Tắt thì chuyển ngay.
      * Không áp cho đếm ngược bỏ qua video lỗi (VD-15).
      */
     val autoNextCountdown: Flow<Boolean>

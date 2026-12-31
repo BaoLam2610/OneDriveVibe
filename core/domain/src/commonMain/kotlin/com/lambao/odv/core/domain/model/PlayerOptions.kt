@@ -15,7 +15,17 @@ enum class PlayMode {
 
     /** Như [AutoNext] nhưng hết video cuối thì quay về video đầu danh sách. */
     RepeatList,
+
+    /** Như [AutoNext] nhưng đi theo thứ tự đã xáo của danh sách phát; hết một vòng thì dừng. */
+    Shuffle,
     ;
+
+    /** Hết video (hoặc video lỗi) thì tự sang video khác: có đếm ngược (VD-13) và có bỏ qua video lỗi (VD-15). */
+    val autoAdvances: Boolean
+        get() = when (this) {
+            AutoNext, RepeatList, Shuffle -> true
+            NoRepeat, RepeatOne -> false
+        }
 
     /** Chế độ kế tiếp khi bấm nút Chế độ phát (xoay vòng). */
     fun next(): PlayMode = entries[(ordinal + 1) % entries.size]

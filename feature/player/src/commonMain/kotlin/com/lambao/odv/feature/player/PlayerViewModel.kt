@@ -53,6 +53,9 @@ class PlayerViewModel(
     /** Người xem đã tự chọn tốc độ trong màn này: không để tốc độ mặc định (đọc bất đồng bộ) ghi đè lên. */
     private var speedTouched = false
 
+    /** Người xem đã bấm nút Chế độ phát: không để giá trị đã lưu (đọc bất đồng bộ) ghi đè lên. */
+    private var playModeTouched = false
+
     init {
         observeVideos()
         closeIfStartNeverAppears()
@@ -89,16 +92,17 @@ class PlayerViewModel(
     }
 
     /**
-     * Chuyển video thủ công, không phụ thuộc chế độ phát (VD-10); video mới phát từ đầu. Chế độ Lặp danh sách thì quay vòng.
+     * Chuyển video thủ công, không phụ thuộc chế độ phát (VD-10); video mới phát từ đầu. Chế độ Lặp danh sách thì quay vòng,
+     * Phát ngẫu nhiên thì đi theo thứ tự đã xáo.
      * Chuyển tay là lựa chọn của người xem nên xóa danh sách video lỗi để họ có thể thử lại.
      */
     private fun step(delta: Int) {
         setState {
-            val index = videos.indexOfFirst { it.id == currentId }
-            val target = if (playMode == PlayMode.RepeatList && videos.size > 1) {
-                videos[(index + delta).mod(videos.size)]
+            val index = queue.indexOfFirst { it.id == currentId }
+            val target = if (playMode == PlayMode.RepeatList && queue.size > 1) {
+                queue[(index + delta).mod(queue.size)]
             } else {
-                videos.getOrNull(index + delta)
+                queue.getOrNull(index + delta)
             } ?: return@setState this
             copy(currentId = target.id, resumePositionMs = 0L, autoPlay = true, failedIds = emptySet())
         }
@@ -115,7 +119,7 @@ class PlayerViewModel(
     }
 
     /**
-     * VD-15: video không phát được. Ở Tự phát tiếp và Lặp danh sách thì bỏ qua và chuyển sang video chưa lỗi kế tiếp; nếu mọi
+     * VD-15: video không phát được. Ở các chế độ tự chuyển ([PlayMode.autoAdvances]) thì bỏ qua và chuyển sang video chưa lỗi kế tiếp; nếu mọi
      * video đều đã lỗi thì dừng ở thẻ lỗi (không có video nào để chuyển tới nên không lặp vô hạn). Chế độ khác chỉ ghi nhận.
      */
     private fun skipFailed(itemId: String) {
@@ -135,7 +139,8 @@ class PlayerViewModel(
     private fun cyclePlayMode() {
         val next = currentState.playMode.next()
         playerLog.i { "[VM] chế độ phát → $next" }
-        setState { copy(playMode = next, failedIds = emptySet()) }
+        playModeTouched = true
+        setState { withPlaylist(playMode = next).copy(failedIds = emptySet()) }
         viewModelScope.launch { prefs.setPlayMode(next) }
     }
 
@@ -180,7 +185,7 @@ class PlayerViewModel(
                     resolveResume(start)
                 }
                 if (videos.isEmpty()) {
-                    setState { copy(videos = emptyList(), isLoaded = true) }
+                    setState { withPlaylist(videos = emptyList()).copy(isLoaded = true) }
                     if (!closed) {
                         closed = true
                         sendEffect(PlayerEffect.Close)
@@ -188,14 +193,15 @@ class PlayerViewModel(
                     return@collect
                 }
                 setState {
+                    val updated = withPlaylist(videos = videos).copy(isLoaded = true)
                     if (videos.any { it.id == currentId }) {
-                        copy(videos = videos, isLoaded = true)
+                        updated
                     } else {
                         // Video đang xem biến mất (bị xóa trên OneDrive qua đồng bộ, DS-06) hoặc id mở đầu không thuộc ngữ
-                        // cảnh: chuyển sang video ở đúng vị trí đó (hoặc cuối danh sách) và phát từ đầu.
-                        val oldIndex = this.videos.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
-                        val replacement = videos.getOrNull(oldIndex) ?: videos.last()
-                        copy(videos = videos, isLoaded = true, currentId = replacement.id, resumePositionMs = 0L, autoPlay = true)
+                        // cảnh: chuyển sang video ở đúng vị trí đó trong thứ tự phát (hoặc cuối danh sách) và phát từ đầu.
+                        val oldIndex = queue.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
+                        val replacement = updated.queue.getOrNull(oldIndex) ?: updated.queue.last()
+                        updated.copy(currentId = replacement.id, resumePositionMs = 0L, autoPlay = true)
                     }
                 }
             }
@@ -299,7 +305,12 @@ class PlayerViewModel(
     }
 
     private fun observePreferences() {
-        viewModelScope.launch { prefs.playMode.collect { mode -> setState { copy(playMode = mode) } } }
+        // Đọc một lần: trong lúc xem chỉ nút Chế độ phát đổi được giá trị này. Nếu theo dõi liên tục, giá trị cũ dội về khi bấm nhanh sẽ
+        // làm ra vào Phát ngẫu nhiên và xáo lại danh sách.
+        viewModelScope.launch {
+            val mode = prefs.playMode.first()
+            if (!playModeTouched) setState { withPlaylist(playMode = mode) }
+        }
         viewModelScope.launch {
             fixedFit = settings.defaultVideoFit.first()
             val fixed = fixedFit

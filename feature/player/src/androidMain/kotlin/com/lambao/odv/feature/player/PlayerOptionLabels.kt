@@ -14,6 +14,7 @@ internal fun PlayMode.label(): String = stringResource(
         PlayMode.AutoNext -> R.string.player_mode_auto_next
         PlayMode.RepeatOne -> R.string.player_mode_repeat_one
         PlayMode.RepeatList -> R.string.player_mode_repeat_list
+        PlayMode.Shuffle -> R.string.player_mode_shuffle
     },
 )
 
@@ -23,6 +24,7 @@ internal fun PlayMode.icon(): ODVIcon = when (this) {
     PlayMode.AutoNext -> ODVIcon.Playlist
     PlayMode.RepeatOne -> ODVIcon.RepeatOne
     PlayMode.RepeatList -> ODVIcon.Repeat
+    PlayMode.Shuffle -> ODVIcon.Shuffle
 }
 
 /** Nhãn ngắn của khung hình (VD-06): "Vừa khung", "Cắt đầy", "Kéo giãn". */

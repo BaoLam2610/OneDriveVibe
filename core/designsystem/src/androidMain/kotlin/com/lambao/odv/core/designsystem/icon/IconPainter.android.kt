@@ -43,6 +43,7 @@ internal actual fun rememberIconPainter(icon: ODVIcon): Painter = painterResourc
         ODVIcon.Repeat -> R.drawable.ic_repeat
         ODVIcon.RepeatOne -> R.drawable.ic_repeat_one
         ODVIcon.Playlist -> R.drawable.ic_playlist
+        ODVIcon.Shuffle -> R.drawable.ic_shuffle
         ODVIcon.StopEnd -> R.drawable.ic_stop_end
         ODVIcon.Close -> R.drawable.ic_close
         ODVIcon.Clock -> R.drawable.ic_clock

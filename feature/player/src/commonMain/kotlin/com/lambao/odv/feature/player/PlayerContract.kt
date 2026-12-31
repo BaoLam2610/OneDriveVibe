@@ -32,6 +32,11 @@ data class ResumePrompt(
 data class PlayerState(
     /** Các video để chuyển trước/sau theo ngữ cảnh mở (VD-10). */
     val videos: List<DriveItem> = emptyList(),
+    /**
+     * Thứ tự phát thật sự: bằng [videos], riêng Phát ngẫu nhiên là [videos] đã xáo. Nút Trước/Sau, video kế và bỏ qua video lỗi đều đi
+     * theo hàng đợi này. Chỉ đổi qua [withPlaylist] để luôn khớp với [videos] và [playMode].
+     */
+    val queue: List<DriveItem> = emptyList(),
     /** Đã nhận danh sách đầu tiên; phân biệt "chưa nạp" với "không có video nào". */
     val isLoaded: Boolean = false,
     /** Video đang xem. */
@@ -70,37 +75,60 @@ data class PlayerState(
     /** Mở video ở hướng ngang theo Cài đặt (VD-07, VD-19); null cho tới khi đọc xong. Giao diện chỉ áp dụng một lần. */
     val openInLandscape: Boolean? = null,
 ) {
-    private val currentIndex: Int get() = videos.indexOfFirst { it.id == currentId }
+    private val currentIndex: Int get() = queue.indexOfFirst { it.id == currentId }
 
     /** Chế độ Lặp danh sách thì quay vòng nên nút Trước/Sau không bao giờ mờ (VD-10), miễn có hơn một video. */
-    private val wraps: Boolean get() = playMode == PlayMode.RepeatList && videos.size > 1
+    private val wraps: Boolean get() = playMode == PlayMode.RepeatList && queue.size > 1
 
-    val current: DriveItem? get() = videos.getOrNull(currentIndex)
+    val current: DriveItem? get() = queue.getOrNull(currentIndex)
     val hasPrevious: Boolean get() = wraps || currentIndex > 0
-    val hasNext: Boolean get() = wraps || currentIndex in 0 until videos.lastIndex
+    val hasNext: Boolean get() = wraps || currentIndex in 0 until queue.lastIndex
 
     /**
      * Video sẽ phát khi video này chạy hết (VD-13): Tự phát tiếp thì video sau (null nếu đang ở cuối), Lặp danh sách thì video sau
-     * hoặc quay về đầu danh sách. Các chế độ còn lại là null (không tự chuyển).
+     * hoặc quay về đầu danh sách, Phát ngẫu nhiên thì video sau trong thứ tự xáo (null khi hết vòng).
+     * Các chế độ còn lại là null (không tự chuyển).
      */
     val nextInQueue: DriveItem?
         get() = when (playMode) {
-            PlayMode.AutoNext -> videos.getOrNull(currentIndex + 1)
-            PlayMode.RepeatList -> videos.getOrNull(currentIndex + 1) ?: videos.firstOrNull()
+            PlayMode.AutoNext, PlayMode.Shuffle -> queue.getOrNull(currentIndex + 1)
+            PlayMode.RepeatList -> queue.getOrNull(currentIndex + 1) ?: queue.firstOrNull()
             PlayMode.NoRepeat, PlayMode.RepeatOne -> null
         }
 
     /** Video kế tiếp chưa lỗi theo thứ tự phát (VD-15), hoặc null nếu không có/không áp dụng cho chế độ hiện tại. */
     internal fun nextPlayable(failed: Set<String>): DriveItem? {
-        if (playMode != PlayMode.AutoNext && playMode != PlayMode.RepeatList) return null
+        if (!playMode.autoAdvances) return null
         if (currentIndex < 0) return null
         val order = if (playMode == PlayMode.RepeatList) {
             // Một vòng đầy đủ, bắt đầu từ video ngay sau video hiện tại.
-            (1 until videos.size).map { videos[(currentIndex + it) % videos.size] }
+            (1 until queue.size).map { queue[(currentIndex + it) % queue.size] }
         } else {
-            videos.drop(currentIndex + 1)
+            queue.drop(currentIndex + 1)
         }
         return order.firstOrNull { it.id !in failed }
+    }
+
+    /**
+     * Đổi danh sách phát và/hoặc chế độ phát, dựng lại [queue] cho khớp. Chỉ xáo khi vừa vào Phát ngẫu nhiên (hoặc khi danh sách đến sau
+     * chế độ): video đang xem đứng đầu để vòng này đi qua mọi video còn lại đúng một lần. Đang ở Phát ngẫu nhiên mà đồng bộ đổi dữ liệu
+     * thì giữ thứ tự đang có, bỏ video đã mất và nối video mới (cũng xáo) vào cuối.
+     */
+    internal fun withPlaylist(videos: List<DriveItem> = this.videos, playMode: PlayMode = this.playMode): PlayerState {
+        val order = when {
+            playMode != PlayMode.Shuffle -> videos
+            this.playMode != PlayMode.Shuffle || queue.isEmpty() -> {
+                val (watching, others) = videos.partition { it.id == currentId }
+                watching + others.shuffled()
+            }
+            else -> {
+                val byId = videos.associateBy { it.id }
+                val kept = queue.mapNotNull { byId[it.id] }
+                val keptIds = kept.mapTo(HashSet()) { it.id }
+                kept + videos.filter { it.id !in keptIds }.shuffled()
+            }
+        }
+        return copy(videos = videos, queue = order, playMode = playMode)
     }
 }
 
@@ -141,7 +169,7 @@ sealed interface PlayerIntent {
     /** Chọn tốc độ phát (VD-05). */
     data class SetSpeed(val speed: Float) : PlayerIntent
 
-    /** Bấm nút Chế độ phát: xoay vòng 4 chế độ và nhớ lại (VD-20). */
+    /** Bấm nút Chế độ phát: xoay vòng 5 chế độ và nhớ lại (VD-20). */
     data object CyclePlayMode : PlayerIntent
 
     /** Bấm nút Khung hình: xoay vòng 3 chế độ và nhớ lại (VD-06). */

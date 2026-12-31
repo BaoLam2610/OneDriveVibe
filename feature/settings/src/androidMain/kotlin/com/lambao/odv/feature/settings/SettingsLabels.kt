@@ -83,6 +83,7 @@ internal fun PlayMode.label(): String = stringResource(
         PlayMode.AutoNext -> R.string.settings_mode_auto_next
         PlayMode.RepeatOne -> R.string.settings_mode_repeat_one
         PlayMode.RepeatList -> R.string.settings_mode_repeat_list
+        PlayMode.Shuffle -> R.string.settings_mode_shuffle
     },
 )
 
@@ -93,6 +94,7 @@ internal fun PlayMode.description(): String = stringResource(
         PlayMode.AutoNext -> R.string.settings_mode_auto_next_desc
         PlayMode.RepeatOne -> R.string.settings_mode_repeat_one_desc
         PlayMode.RepeatList -> R.string.settings_mode_repeat_list_desc
+        PlayMode.Shuffle -> R.string.settings_mode_shuffle_desc
     },
 )
 

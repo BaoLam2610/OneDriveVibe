@@ -78,16 +78,15 @@ internal fun PlayerLayer(
     // Kết thúc chuỗi chạm tua khi sang video khác: chuyển ngay (tắt đếm ngược) thì lần chạm kế không được tua nhầm video mới (VD-03).
     LaunchedEffect(current.id) { seekFeedback = null }
     val isPlaying = controller.isPlaying
-    // VD-13: Lặp một video phát lại ngay, không đếm ngược. Tự phát tiếp / Lặp danh sách xử lý ở bên dưới.
+    // VD-13: Lặp một video phát lại ngay, không đếm ngược. Các chế độ tự chuyển xử lý ở bên dưới.
     val ended = playState == ODVPlayState.Replay
     LaunchedEffect(ended, state.playMode, current.id) {
         if (ended && state.playMode == PlayMode.RepeatOne) controller.replay()
     }
-    // VD-15: ở Tự phát tiếp và Lặp danh sách, video lỗi (không phải mất mạng) bị bỏ qua sau 5 giây đếm ngược để người xem kịp đọc
-    // thẻ lỗi (bấm Hủy thì ở lại). ViewModel chặn lặp vô hạn; không còn video chưa lỗi thì không có thẻ đếm ngược.
+    // VD-15: ở các chế độ tự chuyển (Tự phát tiếp, Lặp danh sách, Phát ngẫu nhiên), video lỗi (không phải mất mạng) bị bỏ qua sau 5 giây
+    // đếm ngược để người xem kịp đọc thẻ lỗi (bấm Hủy thì ở lại). ViewModel chặn lặp vô hạn; không còn video chưa lỗi thì không có thẻ đếm ngược.
     var skipCancelled by remember(current.id) { mutableStateOf(false) }
-    val skippable = failure != null && failure != PlayerFailure.Network &&
-        (state.playMode == PlayMode.AutoNext || state.playMode == PlayMode.RepeatList)
+    val skippable = failure != null && failure != PlayerFailure.Network && state.playMode.autoAdvances
     val skipTarget = if (skippable && !skipCancelled) state.nextPlayable(state.failedIds + current.id) else null
     // Có video phát được thì quên các video từng lỗi: lỗi tạm thời (5xx, mạng chập chờn) không bị bỏ qua mãi trong phiên.
     LaunchedEffect(isPlaying) { if (isPlaying) onIntent(PlayerIntent.ClearFailed) }
@@ -299,7 +298,7 @@ internal fun PlayerLayer(
             onResetZoom = { zoom.reset() },
         )
 
-        // VD-13: thẻ "Tiếp theo sau 5 giây" khi video chạy hết ở Tự phát tiếp / Lặp danh sách.
+        // VD-13: thẻ "Tiếp theo sau 5 giây" khi video chạy hết ở các chế độ tự chuyển.
         // key theo id: thẻ của video trước không bao giờ được dùng lại cho video sau (vòng đếm đã đầy sẽ không chạy lại, thẻ đứng yên ở "1").
         if (showNextUp && queued != null) {
             key(current.id) {

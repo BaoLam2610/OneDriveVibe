@@ -1,4 +1,4 @@
-// Sinh từ board "06 Icon" (ODV Foundations) bởi script. 46 icon, lưới 24x24, nét 2dp, đầu tròn.
+// Sinh từ board "06 Icon" (ODV Foundations) bởi script. 47 icon, lưới 24x24, nét 2dp, đầu tròn.
 package com.lambao.odv.core.designsystem.icon
 
 /** Bộ icon ODV (mục 3.1). Không dùng Material Icons, không dùng emoji. */
@@ -71,6 +71,8 @@ enum class ODVIcon {
     RepeatOne,
     /** Tự phát tiếp */
     Playlist,
+    /** Phát ngẫu nhiên */
+    Shuffle,
     /** Không lặp */
     StopEnd,
     /** Đóng */

@@ -24,7 +24,7 @@ private object RealTimeMotionScale : MotionDurationScale {
 }
 
 /**
- * Thẻ "Tiếp theo sau 5 giây" của Tự phát tiếp và Lặp danh sách (VD-13, V8): vòng đếm 5 giây đầy dần tuyến tính, hết thì gọi
+ * Thẻ "Tiếp theo sau 5 giây" của Tự phát tiếp, Lặp danh sách và Phát ngẫu nhiên (VD-13, V8): vòng đếm 5 giây đầy dần tuyến tính, hết thì gọi
  * [onFinished] để sang [nextTitle]; bấm Hủy gọi [onCancel] (ở lại màn, hiện nút Phát lại). Vòng đếm là thông tin nên vẫn chạy khi bật
  * Giảm hiệu ứng (thiet-ke-ui.md mục 4.5).
  */

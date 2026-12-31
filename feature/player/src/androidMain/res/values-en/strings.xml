@@ -33,6 +33,7 @@
     <string name="player_mode_auto_next">Autoplay next</string>
     <string name="player_mode_repeat_one">Repeat one</string>
     <string name="player_mode_repeat_list">Repeat list</string>
+    <string name="player_mode_shuffle">Shuffle</string>
     <string name="player_mode_description">Play mode: %1$s</string>
     <string name="player_fit_fit">Fit</string>
     <string name="player_fit_crop">Fill</string>

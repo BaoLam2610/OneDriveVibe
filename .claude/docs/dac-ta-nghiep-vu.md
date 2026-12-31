@@ -254,8 +254,8 @@ Chọn một video trong Danh sách (Thư mục, Thư viện hoặc dải "Xem t
 - **VD-07**: Nút **xoay màn hình** trên thanh điều khiển, bấm để chuyển qua lại **Dọc ↔ Ngang**. Hướng màn hình chỉ đổi bằng nút này, **không** theo cảm biến xoay của máy. **Không có nút toàn màn hình riêng** vì đây đã là màn riêng: ở hướng ngang, thanh trạng thái và thanh điều hướng của hệ thống tự ẩn (vuốt từ cạnh để hiện tạm thời).
 - **VD-08**: Nút khóa thao tác: chặn mọi chạm cho tới khi mở khóa (tránh chạm nhầm).
 - **VD-09**: Giữ màn hình luôn sáng khi đang phát.
-- **VD-10**: Nút Video trước / Video sau. **Danh sách phát** là các video cùng thư mục theo thứ tự sắp xếp hiện tại; nếu mở từ Thư viện thì là các video theo thứ tự và bộ lọc hiện tại của Thư viện; nếu mở từ dải "Xem tiếp" thì là các video cùng thư mục với video đó. Ở video đầu danh sách, nút Trước bị mờ; ở video cuối, nút Sau bị mờ (riêng chế độ Lặp danh sách thì quay vòng, xem VD-13).
-- **VD-20**: Nút **Chế độ phát** trên thanh điều khiển, mỗi lần bấm xoay vòng 4 chế độ và hiện nhãn ngắn (chi tiết ở VD-13). Chế độ được lưu và dùng cho các lần xem sau.
+- **VD-10**: Nút Video trước / Video sau. **Danh sách phát** là các video cùng thư mục theo thứ tự sắp xếp hiện tại; nếu mở từ Thư viện thì là các video theo thứ tự và bộ lọc hiện tại của Thư viện; nếu mở từ dải "Xem tiếp" thì là các video cùng thư mục với video đó. Ở video đầu danh sách, nút Trước bị mờ; ở video cuối, nút Sau bị mờ (riêng chế độ Lặp danh sách thì quay vòng, xem VD-13). Ở chế độ Phát ngẫu nhiên, Trước / Sau đi theo **thứ tự đã xáo**, và "đầu", "cuối" tính theo thứ tự đó.
+- **VD-20**: Nút **Chế độ phát** trên thanh điều khiển, mỗi lần bấm xoay vòng 5 chế độ theo thứ tự Không lặp → Tự phát tiếp → Lặp một video → Lặp danh sách → Phát ngẫu nhiên và hiện nhãn ngắn (chi tiết ở VD-13). Chế độ được lưu và dùng cho các lần xem sau.
 
 **Quy tắc nghiệp vụ**
 
@@ -269,10 +269,13 @@ Chọn một video trong Danh sách (Thư mục, Thư viện hoặc dải "Xem t
   | **Tự phát tiếp** (mặc định) | Đếm ngược 5 giây rồi tự chuyển sang video sau, có nút Hủy; tắt "Đếm ngược khi chuyển video" ở Cài đặt thì chuyển ngay, không hiện thẻ. Hết video cuối danh sách thì dừng, hiện nút Phát lại |
   | **Lặp một video** | Phát lại từ đầu ngay, không đếm ngược |
   | **Lặp danh sách** | Như Tự phát tiếp; hết video cuối thì quay về video đầu danh sách |
+  | **Phát ngẫu nhiên** (thêm 2026-12-31) | Như Tự phát tiếp nhưng theo thứ tự đã xáo của danh sách phát; hết một vòng thì dừng, hiện nút Phát lại |
+
+  **Cách xáo ở Phát ngẫu nhiên:** xáo **một lần** khi bật chế độ, hoặc khi mở màn mà chế độ đã lưu là Phát ngẫu nhiên. Video đang xem đứng đầu và phát tiếp không gián đoạn, nên mỗi vòng đi qua mỗi video đúng một lần. Thứ tự giữ nguyên khi khóa / mở khóa app. Đồng bộ làm đổi danh sách thì giữ thứ tự đang có, bỏ video đã xóa, thêm video mới vào cuối. Muốn xáo vòng mới thì đổi sang chế độ khác rồi quay lại, hoặc mở lại màn. Rời chế độ này thì về thứ tự gốc, tính từ video đang xem.
 
   Chọn thủ công Video trước/sau (VD-10) luôn chuyển video, không phụ thuộc chế độ. Khi tắt đếm ngược, app chỉ tự chuyển đúng lúc video vừa hết; đang dừng ở cuối mà đổi chế độ phát thì không tự chuyển.
 - **VD-14**: Link stream hết hạn giữa chừng (khoảng 1 giờ): app tự lấy link mới và phát tiếp ở đúng vị trí, người dùng không phải thao tác.
-- **VD-15**: Định dạng/codec không phát được: báo *"Thiết bị không hỗ trợ phát định dạng này"*, không để màn hình đen. Ở chế độ Tự phát tiếp hoặc Lặp danh sách, video lỗi **không nhảy ngay**: hiện thẻ lỗi kèm đếm ngược 5 giây và nút Hủy, hết đếm ngược thì bỏ qua và chuyển sang video sau (nếu cả danh sách đều lỗi thì dừng, tránh lặp vô hạn). Đếm ngược này luôn có, kể cả khi tắt "Đếm ngược khi chuyển video", để người xem kịp đọc lỗi. Lỗi chỉ gắn với đúng video bị lỗi, không làm video kế tiếp bị bỏ qua oan.
+- **VD-15**: Định dạng/codec không phát được: báo *"Thiết bị không hỗ trợ phát định dạng này"*, không để màn hình đen. Ở chế độ Tự phát tiếp, Lặp danh sách hoặc Phát ngẫu nhiên, video lỗi **không nhảy ngay**: hiện thẻ lỗi kèm đếm ngược 5 giây và nút Hủy, hết đếm ngược thì bỏ qua và chuyển sang video sau (nếu cả danh sách đều lỗi thì dừng, tránh lặp vô hạn). Đếm ngược này luôn có, kể cả khi tắt "Đếm ngược khi chuyển video", để người xem kịp đọc lỗi. Lỗi chỉ gắn với đúng video bị lỗi, không làm video kế tiếp bị bỏ qua oan.
 - **VD-16**: Mất mạng khi đang phát: phát hết phần đã buffer, sau đó tạm dừng và báo lỗi mạng; có mạng lại thì cho phép tiếp tục. Không tự chuyển video khi đang mất mạng.
 - **VD-17** (thông tin tệp): nút Thông tin (ⓘ) trên thanh điều khiển mở bảng trượt từ dưới lên (ở hướng ngang hiện dạng bảng bên phải), video **tạm dừng** trong lúc xem bảng. Dữ liệu lấy từ CSDL trên máy, không gọi API, dùng được khi offline. Gồm:
 
@@ -296,7 +299,7 @@ Chọn một video trong Danh sách (Thư mục, Thư viện hoặc dải "Xem t
   - Chuyển video trước/sau hoặc tự phát video kế tiếp thì **giữ hướng hiện tại**.
   - Bấm Back để thoát màn Xem video (một lần bấm, kể cả khi đang ở hướng ngang), màn hình trở về hướng dọc.
   - Đổi hướng **không làm gián đoạn phát**: không tải lại video, không mất vị trí, giữ nguyên tốc độ, khung hình (VD-06) và trạng thái phát/tạm dừng.
-- **VD-21** (nút Phát lại): khi video dừng ở cuối (chế độ Không lặp, hoặc hết video cuối danh sách ở chế độ Tự phát tiếp), nút ở giữa đổi thành biểu tượng **Phát lại** thay cho Play/Pause, và thanh điều khiển không tự ẩn. Bấm thì phát lại **từ đầu** video đó, không hỏi "Xem tiếp từ mm:ss?". Kéo thanh tua về một vị trí bất kỳ cũng thoát trạng thái này và phát bình thường.
+- **VD-21** (nút Phát lại): khi video dừng ở cuối (chế độ Không lặp, hoặc hết video cuối danh sách ở chế độ Tự phát tiếp, hoặc hết một vòng ở chế độ Phát ngẫu nhiên), nút ở giữa đổi thành biểu tượng **Phát lại** thay cho Play/Pause, và thanh điều khiển không tự ẩn. Bấm thì phát lại **từ đầu** video đó, không hỏi "Xem tiếp từ mm:ss?". Kéo thanh tua về một vị trí bất kỳ cũng thoát trạng thái này và phát bình thường.
 
 ### 3.6 Màn Xem ảnh
 
@@ -340,8 +343,8 @@ Cài đặt là **một tab trên thanh điều hướng đáy** (DH-01, đổi 
 | | Tốc độ mặc định | 0.25x / 0.5x / 0.75x / 1x / 1.25x / 1.5x / 2x (mặc định 1x); áp dụng khi mở video, người xem vẫn đổi được trong lúc xem |
 | | Khung hình mặc định | Vừa khung / Cắt đầy / Kéo giãn (mặc định: nhớ lựa chọn gần nhất) |
 | | Hướng màn hình khi mở video | Dọc / Ngang (mặc định Dọc) |
-| | Chế độ phát | Không lặp / Tự phát tiếp / Lặp một video / Lặp danh sách (mặc định Tự phát tiếp). Cùng giá trị với nút Chế độ phát (VD-20) |
-| | Đếm ngược khi chuyển video | Bật/Tắt (mặc định Bật), VD-13. Bật: chờ 5 giây, có nút Hủy, rồi chuyển. Tắt: chuyển ngay. Chỉ có tác dụng ở Tự phát tiếp và Lặp danh sách; không áp cho video lỗi (VD-15). Thêm 2026-12-31 |
+| | Chế độ phát | Không lặp / Tự phát tiếp / Lặp một video / Lặp danh sách / Phát ngẫu nhiên (mặc định Tự phát tiếp). Cùng giá trị với nút Chế độ phát (VD-20) |
+| | Đếm ngược khi chuyển video | Bật/Tắt (mặc định Bật), VD-13. Bật: chờ 5 giây, có nút Hủy, rồi chuyển. Tắt: chuyển ngay. Chỉ có tác dụng ở Tự phát tiếp, Lặp danh sách và Phát ngẫu nhiên; không áp cho video lỗi (VD-15). Thêm 2026-12-31 |
 | | Khi mở lại video xem dở | Hỏi trước / Luôn xem tiếp / Luôn phát từ đầu (mặc định Hỏi trước), VD-12. Thay công tắc "Nhớ vị trí xem" cũ (2026-10-13). Chỉ áp cho video mở từ Thư mục hoặc Thư viện; mở từ dải "Xem tiếp" luôn vào đúng vị trí đã dừng (DS-02) |
 | | Thời lượng tối đa của Short | 3 đến 10 phút, bước 1 phút (mặc định 3 phút). Chỉ video dài tối đa bằng giá trị này mới vào tab Short (SV-01). Chỉ hiện khi loại Video đang bật. Thêm 2026-10-10 |
 | PDF | Kiểu đọc | Cuộn dọc / Lật trang ngang |
@@ -519,7 +522,7 @@ Nhận diện theo `file.mimeType`; nếu không có thì theo đuôi tên tệp
 | Dải Xem tiếp / Đọc tiếp | ✓ | |
 | Xem video: điều khiển ở mục 3.5, nhớ vị trí | ✓ | |
 | Video: chế độ phát (Không lặp / Tự phát tiếp / Lặp một video / Lặp danh sách), nút Phát lại | ✓ | |
-| Video: phát ngẫu nhiên (shuffle) trong màn Xem video (khác với thứ tự ngẫu nhiên của tab Short) | | ✓ |
+| Video: phát ngẫu nhiên (shuffle) trong màn Xem video (khác với thứ tự ngẫu nhiên của tab Short), VD-13. Chuyển từ Bản 2 lên Bản 1 ngày 2026-12-31 | ✓ | |
 | Video: 3 chế độ khung hình, zoom hai ngón, bảng thông tin tệp | ✓ | |
 | Video: nút xoay dọc/ngang, mặc định vào ở hướng dọc (đổi được ở Cài đặt) | ✓ | |
 | Video: tỉ lệ khung hình tùy chọn (16:9, 4:3, 21:9...) | | ✓ |

@@ -40,6 +40,7 @@
     <string name="player_mode_auto_next">Tự phát tiếp</string>
     <string name="player_mode_repeat_one">Lặp một video</string>
     <string name="player_mode_repeat_list">Lặp danh sách</string>
+    <string name="player_mode_shuffle">Phát ngẫu nhiên</string>
     <string name="player_mode_description">Chế độ phát: %1$s</string>
     <string name="player_fit_fit">Vừa khung</string>
     <string name="player_fit_crop">Cắt đầy</string>

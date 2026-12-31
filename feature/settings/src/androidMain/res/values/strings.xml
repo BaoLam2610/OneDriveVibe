@@ -96,6 +96,8 @@
     <string name="settings_mode_repeat_one_desc">Phát lại từ đầu ngay</string>
     <string name="settings_mode_repeat_list">Lặp danh sách</string>
     <string name="settings_mode_repeat_list_desc">Hết video cuối thì quay về video đầu</string>
+    <string name="settings_mode_shuffle">Phát ngẫu nhiên</string>
+    <string name="settings_mode_shuffle_desc">Video sau được chọn ngẫu nhiên trong danh sách</string>
     <string name="settings_auto_next_countdown">Đếm ngược khi chuyển video</string> <!-- [mới] -->
     <string name="settings_auto_next_countdown_desc">Chờ 5 giây trước khi phát video tiếp theo. Tắt thì chuyển ngay</string> <!-- [mới] -->
     <string name="settings_resume">Khi mở lại video xem dở</string> <!-- [mới] -->
