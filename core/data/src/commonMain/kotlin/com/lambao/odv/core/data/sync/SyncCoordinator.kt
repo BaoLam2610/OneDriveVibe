@@ -6,12 +6,14 @@ import com.lambao.odv.core.common.error.AppError
 import com.lambao.odv.core.common.result.AppResult
 import com.lambao.odv.core.database.DatabaseCompactor
 import com.lambao.odv.core.data.drive.toAccount
+import com.lambao.odv.core.database.AccountQuotaEntity
 import com.lambao.odv.core.database.DriveDao
 import com.lambao.odv.core.database.SyncStateEntity
 import com.lambao.odv.core.domain.hook.AccountDataCleaner
 import com.lambao.odv.core.domain.model.Account
 import com.lambao.odv.core.domain.model.AccountScope
 import com.lambao.odv.core.domain.model.LockState
+import com.lambao.odv.core.domain.model.StorageQuota
 import com.lambao.odv.core.domain.model.SyncPhase
 import com.lambao.odv.core.domain.model.SyncState
 import com.lambao.odv.core.domain.hook.ConnectionResetter
@@ -20,6 +22,7 @@ import com.lambao.odv.core.domain.repository.SecurityRepository
 import com.lambao.odv.core.domain.repository.SyncRepository
 import com.lambao.odv.core.data.SyncConstants
 import com.lambao.odv.core.network.graph.GraphApi
+import com.lambao.odv.core.network.graph.dto.DriveQuotaDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -292,14 +295,33 @@ internal class SyncCoordinator(
         return next
     }
 
-    /** Làm mới tên hiển thị và email sau mỗi lần đồng bộ thành công (TA-02). Lỗi bỏ qua: không ảnh hưởng dữ liệu đã đồng bộ. */
+    /**
+     * Làm mới dung lượng (TA-13), tên hiển thị và email (TA-02) sau mỗi lần đồng bộ thành công, cùng một request. Lỗi mạng bỏ qua: giữ giá
+     * trị cũ, không ảnh hưởng dữ liệu đã đồng bộ.
+     */
     private suspend fun refreshDetails(account: Account) {
         val drive = (api.getDrive(account.upn) as? AppResult.Success)?.value ?: return
+        // Khác drive id nghĩa là UPN nay trỏ drive khác: không đụng tới tài khoản đã lưu.
+        if (drive.id != account.id) return
+        saveQuota(account.id, drive.quota)
         // Response thiếu owner: giữ tên và email đã có, không ghi đè bằng tên dự phòng dựng từ UPN (review Lát T D-L6).
         if (drive.owner?.user == null) return
-        val fresh = drive.toAccount(account.upn)
-        // Khác drive id nghĩa là UPN nay trỏ drive khác: không đụng tới tài khoản đã lưu.
-        if (fresh.id == account.id) accounts.updateDetails(fresh)
+        accounts.updateDetails(drive.toAccount(account.upn))
+    }
+
+    /**
+     * Graph không trả dung lượng dùng được thì xóa số cũ, để Cài đặt không hiện con số đã lỗi thời (TA-13). Dung lượng chỉ để xem nên lỗi
+     * ghi không được biến lần đồng bộ đã thành công thành lỗi; chỉ ghi tên loại ngoại lệ (CH-06).
+     */
+    private suspend fun saveQuota(accountId: String, dto: DriveQuotaDto?) {
+        val quota = StorageQuota.of(dto?.used, dto?.total)
+        try {
+            if (quota == null) dao.deleteQuotaOf(accountId) else dao.upsertQuota(AccountQuotaEntity(accountId, quota.usedBytes, quota.totalBytes))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.w { "Không lưu được dung lượng tài khoản: ${e::class.simpleName}" }
+        }
     }
 
     private fun onInterruptedByLock() {

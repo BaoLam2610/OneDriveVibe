@@ -83,9 +83,9 @@ Nút **Kết nối**, biểu tượng ẩn/hiện ký tự (hình con mắt) ở
 - **KN-06**: Nút Kết nối chỉ bật khi cả 4 trường hợp lệ về định dạng; trường sai hiện lỗi ngay dưới trường.
 - **KN-07**: Bấm Kết nối: hiện trạng thái đang kết nối, khóa các trường, lần lượt:
   1. Lấy access token (Client Credentials, `scope=https://graph.microsoft.com/.default`).
-  2. Gọi `GET /users/{upn}/drive?$select=id,driveType,owner` (`owner` để lấy tên hiển thị và email của tài khoản, TA-02; thêm 2026-10-12).
+  2. Gọi `GET /users/{upn}/drive?$select=id,driveType,owner,quota` (`owner` để lấy tên hiển thị và email của tài khoản, TA-02; thêm 2026-10-12; `quota` cho TA-13, thêm 2026-12-31, không dùng để xét kết nối).
 - **KN-08** (tiêu chí thành công): Kết nối **thành công khi cả hai bước ở KN-07 trả HTTP 2xx** (token hợp lệ, đã có quyền, drive tồn tại). Khi thành công, app **lưu config ngay** ở chế độ thiết bị (mã hóa bằng khóa Keystore, xem CH-01) rồi hiện **hộp thoại hỏi thiết lập mã PIN** (KN-13) ngay trên màn Kết nối. App **không** hiện thẻ "Đã kết nối", **không** hiện thông tin tài khoản hay drive, **không** hiện dung lượng. UPN nhập ở đây trở thành **tài khoản đầu tiên** và là phạm vi xem ban đầu (TA-04); tài khoản khác thêm sau ở Cài đặt (TA-07).
-- **KN-12** (không hiển thị dung lượng): App **không** đọc, không lưu và không hiển thị `quota` ở bất kỳ màn nào (kể cả `used`, `total`, `state`). Vì vậy `used` lớn hơn `total` (`state = exceeded`) không ảnh hưởng đến kết nối hay bất kỳ thao tác nào của app.
+- **KN-12** (dung lượng chỉ để xem; sửa 2026-12-31, trước đó cấm đọc `quota`): dung lượng OneDrive **chỉ hiện ở hàng tài khoản trong Cài đặt** (TA-13), không hiện ở màn Kết nối hay màn nào khác, và **không** dùng để quyết định thao tác nào. Vì vậy `used` lớn hơn `total` (`state = exceeded`) không ảnh hưởng đến kết nối, đồng bộ, xem hay tải tệp.
 - **KN-13** (hộp thoại thiết lập mã PIN): hiện ngay sau KN-08, gồm tiêu đề, một đoạn giải thích, **cảnh báo** như BM-03 (không đặt PIN thì bất kỳ ai cầm máy đang mở khóa đều xem được OneDrive của bạn) và **hai nút**:
   - **Thiết lập mã PIN**: mở màn Thiết lập bảo mật (mục 3.2).
   - **Để sau**: giữ bảo mật **tắt**, vào Màn chính (tab Thư mục) và bắt đầu đồng bộ lần đầu (DB-01). Người dùng bật lại ở Cài đặt › Bảo mật (CD-02).
@@ -355,7 +355,7 @@ Cài đặt là **một tab trên thanh điều hướng đáy** (DH-01, đổi 
 | | Tỉ lệ chia theo loại | Thumbnail / Ảnh / Video / PDF: mỗi mốc 0 đến 100%, tổng luôn 100% (chỉnh một mốc thì phần còn lại tự tính lại). Mặc định 10% / 30% / 45% / 15%. Mỗi loại có trần riêng = giới hạn tối đa × tỉ lệ, dọn tệp lâu không dùng nhất trước. Chốt 2026-10-07 |
 | | Xóa bộ nhớ đệm | Có xác nhận |
 | Tài khoản và kết nối (đổi tên từ "Kết nối", 2026-10-12) | Đang xem | Phạm vi xem hiện tại (TA-04): tên hiển thị và email của tài khoản, hoặc "Tất cả tài khoản"; chạm mở sheet Chọn tài khoản |
-| | Danh sách tài khoản | Mỗi tài khoản một hàng: tên hiển thị, email, thời điểm đồng bộ gần nhất của tài khoản đó; chạm mở tùy chọn Xóa khỏi app (TA-08). Tài khoản không truy cập được hiện trạng thái lỗi (TA-10) |
+| | Danh sách tài khoản | Mỗi tài khoản một hàng: tên hiển thị, email, thời điểm đồng bộ gần nhất của tài khoản đó, dung lượng OneDrive đã dùng (TA-13, thêm 2026-12-31); chạm mở tùy chọn Xóa khỏi app (TA-08). Tài khoản không truy cập được hiện trạng thái lỗi (TA-10) |
 | | Thêm tài khoản | Mở màn Thêm tài khoản (TA-07) |
 | | Thông tin | Tenant ID và Client ID (che bớt, vd. `a1b2••••9f0e`), dùng chung cho mọi tài khoản. Loại tài khoản: OneDrive for Business |
 | | Cập nhật Client Secret | Áp cho mọi tài khoản (TA-11) |
@@ -398,7 +398,7 @@ Cho phép đưa nhiều tài khoản OneDrive for Business **cùng tenant** vào
 **Cấu trúc và hiển thị**
 
 - **TA-01** (cấu trúc): config gồm phần dùng chung (Tenant ID, Client ID, Client Secret) và danh sách tài khoản (UPN). **Không giới hạn** số tài khoản. Thứ tự trong danh sách là thứ tự thêm; tài khoản đầu là tài khoản nhập ở màn Kết nối (KN-08). UPN so trùng **không phân biệt hoa thường**.
-- **TA-02** (tên hiển thị): mỗi tài khoản hiện **tên hiển thị** và **email**, lấy từ `owner.user.displayName` và `owner.user.email` trong response `GET /users/{upn}/drive?$select=id,driveType,owner` (KN-07 bước 2, TA-07). Không cần thêm quyền ngoài `Files.Read.All`. Hai giá trị được cập nhật lại mỗi lần đồng bộ thành công của tài khoản đó. Thiếu tên hiển thị thì dùng phần trước `@` của UPN; thiếu email thì dùng UPN. Avatar là **chữ cái đầu của tên hiển thị** trên nền tròn (không tải ảnh đại diện, vì ảnh cần quyền `User.Read.All`). Tên, email và UPN được mã hóa cùng config (CH-01), không lưu dạng rõ.
+- **TA-02** (tên hiển thị): mỗi tài khoản hiện **tên hiển thị** và **email**, lấy từ `owner.user.displayName` và `owner.user.email` trong response `GET /users/{upn}/drive?$select=id,driveType,owner,quota` (KN-07 bước 2, TA-07). Không cần thêm quyền ngoài `Files.Read.All`. Hai giá trị được cập nhật lại mỗi lần đồng bộ thành công của tài khoản đó. Thiếu tên hiển thị thì dùng phần trước `@` của UPN; thiếu email thì dùng UPN. Avatar là **chữ cái đầu của tên hiển thị** trên nền tròn (không tải ảnh đại diện, vì ảnh cần quyền `User.Read.All`). Tên, email và UPN được mã hóa cùng config (CH-01), không lưu dạng rõ.
 - **TA-03** (hiển thị tài khoản đang xem): phạm vi xem hiện tại luôn thấy được ở hai chỗ:
   - **Avatar ở bên phải AppBar** tab Thư mục và Thư viện (cạnh nút Tìm kiếm). Phạm vi là một tài khoản: avatar chữ cái của tài khoản đó. Phạm vi Tất cả tài khoản: avatar gộp (biểu tượng nhiều người). Chạm vào mở sheet Chọn tài khoản (TA-04). App chỉ có một tài khoản thì avatar vẫn hiện; sheet khi đó chỉ có tài khoản đó và nút Thêm tài khoản.
   - **Hàng "Đang xem"** đầu nhóm Tài khoản và kết nối ở Cài đặt (bảng 3.8).
@@ -457,6 +457,19 @@ Cho phép đưa nhiều tài khoản OneDrive for Business **cùng tenant** vào
 - **TA-10** (một tài khoản lỗi): đồng bộ hay mở tệp của một tài khoản bị Graph `403`/`404` (vd. tài khoản bị gỡ license, OneDrive bị xóa) thì **chỉ tài khoản đó** báo lỗi: hàng của nó ở Cài đặt và sheet hiện "Không truy cập được tài khoản này" tông lỗi; dữ liệu đã đồng bộ vẫn xem được như offline. Các tài khoản khác chạy bình thường. Đồng bộ lần sau thành công thì tự hết lỗi. Lỗi secret (TK-04) là lỗi chung, chặn mọi tài khoản.
 - **TA-11** (Client Secret dùng chung): cập nhật secret (CD-04) áp cho mọi tài khoản. Secret mới được kiểm tra như KN-07 với **tài khoản đang xem**; ở phạm vi Tất cả tài khoản thì với **tài khoản đầu danh sách**. Một banner hết hạn (CD-06) cho cả app.
 - **TA-12** (ngắt kết nối và quên PIN): Ngắt kết nối (CD-05), Quên mã PIN (KH-03) và Xóa dữ liệu khi nhập sai (KH-06) xóa **mọi tài khoản** cùng toàn bộ dữ liệu, rồi về màn Kết nối.
+- **TA-13** (dung lượng OneDrive, thêm 2026-12-31): mỗi hàng tài khoản ở Cài đặt có một thanh và một dòng chữ cho biết đã dùng bao nhiêu. **Chỉ để xem**, không có nút, thông báo hay chấm nhắc (KN-12).
+
+  | Trạng thái | Điều kiện | Chữ |
+  |---|---|---|
+  | Bình thường | dưới 90% | "Đã dùng 420 GB / 1 TB" |
+  | Sắp hết | từ 90% | "Sắp hết dung lượng · 950 GB / 1 TB" |
+  | Đã hết | đúng bằng tổng | "Đã hết dung lượng · 1 TB / 1 TB" |
+  | Vượt mức | dùng nhiều hơn tổng | "Vượt 246 GB · 256 GB / 10 GB" |
+
+  - Trạng thái tính theo tỉ lệ `used / total`, không dùng `quota.state`. Con số là của Graph nên có thể khác trang quản trị.
+  - Lấy sau mỗi lần đồng bộ thành công của tài khoản đó (cùng request với TA-02) và lưu trên máy nên xem được khi offline; tài khoản mới thêm có số sau khi quét xong lần đầu.
+  - Ẩn cả thanh và chữ khi chưa có số, Graph trả thiếu `used`/`total` hoặc `total = 0`, hay tài khoản không truy cập được (TA-10).
+  - Bị xóa khi xóa tài khoản (TA-08) và khi Ngắt kết nối (CD-05).
 
 ---
 

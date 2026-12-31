@@ -4,6 +4,7 @@ import com.lambao.odv.core.domain.model.Account
 import com.lambao.odv.core.domain.model.AccountScope
 import com.lambao.odv.core.domain.model.AddAccountOutcome
 import com.lambao.odv.core.domain.model.RemoveAccountOutcome
+import com.lambao.odv.core.domain.model.StorageQuota
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -21,6 +22,9 @@ interface AccountRepository {
      * (không khớp tài khoản nào, các truy vấn trả rỗng).
      */
     fun observeScope(): Flow<AccountScope>
+
+    /** Dung lượng OneDrive theo `Account.id` (TA-13), làm mới sau mỗi lần đồng bộ thành công. Tài khoản chưa biết dung lượng không có mặt. */
+    fun observeQuotas(): Flow<Map<String, StorageQuota>>
 
     /** Nhớ phạm vi xem (TA-04). Việc bỏ trạng thái các tab (TA-06) do tầng trình bày làm khi thấy [observeScope] đổi. */
     suspend fun setScope(scope: AccountScope)

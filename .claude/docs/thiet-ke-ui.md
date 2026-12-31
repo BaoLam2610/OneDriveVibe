@@ -635,7 +635,7 @@ Thay cho Tabs (mục 4.1). Đã có artboard N1 đến N4 ở board 20 "Thanh đ
 - **Nhãn TalkBack:** vùng video "Video ngắn, <tên tệp>, đang phát" hoặc "..., đã tạm dừng"; hành động chạm "Tạm dừng" / "Phát"; thêm hai hành động tùy chỉnh "Video kế tiếp", "Video trước" thay cho vuốt; ở video đầu thêm "Xáo lại danh sách".
 - **Phạm vi Tất cả tài khoản (SV-09, 2026-10-12):** dòng 2 thêm tên tài khoản ở đầu, cách thư mục bằng " · ": "Bao Lam · Du lịch 2026". Cùng style, cắt "…" ở cuối dòng. Không có avatar trên Short.
 
-### 4.9 Tài khoản (thêm 2026-10-12, TA-01 → TA-12)
+### 4.9 Tài khoản (thêm 2026-10-12, TA-01 → TA-13)
 
 **Đã vẽ (2026-10-12):** board Foundations 21 "Components · Tài khoản", AC1 đến AC9 (`ODV Settings`), D10 (`ODV List`), SH10 (`ODV Short`). Số liệu dưới đây khớp thiết kế; nếu thấy lệch khi dựng thì hỏi lại, không tự sửa. Token `account-avatar-sm` (32dp) và `account-avatar-md` (40dp) đã có trong `odv-tokens.json`. Câu chữ nhãn [mới] là chuỗi người dùng viết trong đặc tả, chờ duyệt.
 
@@ -650,6 +650,7 @@ Thay cho Tabs (mục 4.1). Đã có artboard N1 đến N4 ở board 20 "Thanh đ
     - Dòng 1: tên hiển thị `body-strong` màu `ink`, một dòng, cắt "…".
     - Dòng 2: email `caption` màu `ink-muted`, một dòng, cắt "…" **ở giữa** để giữ tên miền (vd. "nguyen.van…@contoso.com").
     - Ở Cài đặt có thêm dòng 3 `caption` màu `ink-muted`: "Đồng bộ lúc 14:05, 12/10/2026" [mới], định dạng theo ngôn ngữ (CD-10). Đang đồng bộ lần đầu: "Đang lập chỉ mục, đã quét 12.480 mục" [mới] (cùng câu với TV-06).
+    - **Dung lượng** (chỉ ở Cài đặt, TA-13, thêm 2026-12-31, chưa có artboard): dưới dòng 3, cách 4, ProgressBar cao 4 (mục 4.1), rồi cách 4 là một dòng `caption`. Bình thường: thanh `volt-text`, chữ `ink-muted`. Sắp hết: thanh và chữ `warning`. Đã hết hoặc vượt mức: thanh và chữ `danger`, thanh đầy. Rãnh luôn `surface-2`. Chữ luôn nói rõ trạng thái. Không có số thì ẩn cả hai. TalkBack đọc một câu "Sắp hết dung lượng, đã dùng 950 GB trên 1 TB". Sheet Chọn tài khoản không hiện dung lượng.
     - Bên phải (trong sheet): `check` 24 màu `volt-text` ở mục đang chọn; mục khác không có gì. Ở Cài đặt: viên "Đang xem" [mới] (`label` màu `volt-text` trên viên `volt-soft` cao 24, padding ngang 8, bo tròn) nằm **cuối dòng 1, cạnh tên**, ở tài khoản đang xem (để dòng 3 không bị ép xuống dòng); tài khoản khác tài khoản đang xem có **nút xóa**: IconButton 48 icon `trash` 24 màu `ink-muted` ở cuối hàng (TA-08). Chạm nút hoặc cả hàng mở hộp thoại AC8. Tài khoản đang xem và trường hợp chỉ có một tài khoản không có nút xóa.
     - Hàng **Tất cả tài khoản** (chỉ trong sheet, khi có ≥ 2 tài khoản): avatar gộp, dòng 1 "Tất cả tài khoản" [mới], dòng 2 "3 tài khoản" [mới] (số theo ngôn ngữ).
     - Trạng thái lỗi (TA-10): dòng 2 thay bằng icon `alert` 16 + "Không truy cập được tài khoản này" [mới] `caption` màu `danger`; vẫn chọn được.
@@ -1122,6 +1123,7 @@ Tab Short không có bản sáng/tối riêng (luôn nền đen); thanh đáy lu
 | 22 | **Phát ngẫu nhiên (VD-13, 2026-12-31): đã vẽ** trên artifact "ODV Project": icon `shuffle`, V20, lựa chọn thứ 5 ở O3 (mô tả "Video sau được chọn ngẫu nhiên trong danh sách"). O3 vẫn còn mô tả cũ của "Tự phát tiếp" (dòng 21) | Dựng đúng theo artboard; mô tả "Tự phát tiếp" giữ theo dòng 21 |
 | 23 | **Khung xem trước khi kéo thanh tua (VD-22, SV-07, 2026-12-31):** chưa có artboard ở màn Xem video (dọc, ngang) và page Short | Dựng theo SeekPreview mục 4.5 (kích thước người dùng đã duyệt); cần vẽ: đang kéo ở giữa, sát mép, video dọc, chưa có ảnh |
 | 24 | **Khi Short phát hết (CD-14, 2026-12-31):** hàng ValueRow mới ở Cài đặt › Video, ngay dưới "Thời lượng tối đa của Short" (artboard C2) và sheet 4 lựa chọn chưa có artboard; chuỗi VI/EN [mới] (`settings_short_repeat*`, người dùng đã duyệt câu chữ) | Dựng theo ValueRow và OptionRow có sẵn (mục 4.6), không thêm giá trị mới. Cần vẽ lại C2 và vẽ sheet ở topic vẽ |
+| 25 | **Dung lượng OneDrive của từng tài khoản (TA-13, 2026-12-31):** thanh và dòng chữ dưới dòng đồng bộ của AccountRow ở Cài đặt chưa có trong AC9 và board Foundations 21; chuỗi VI/EN (`settings_quota_*`, người dùng đã duyệt bản tiếng Việt) | Dựng theo mục 4.9, dùng ProgressBar và màu có sẵn. Cần vẽ 4 trạng thái (bình thường, sắp hết, đã hết, vượt mức), sáng và tối, ở topic vẽ |
 
 ---
 

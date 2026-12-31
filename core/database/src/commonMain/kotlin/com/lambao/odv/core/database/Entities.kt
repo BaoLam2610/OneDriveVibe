@@ -5,7 +5,7 @@ import androidx.room3.Index
 import androidx.room3.PrimaryKey
 
 /**
- * Một mục của drive (thư mục hoặc tệp) đã đồng bộ về máy (DB-01). Chỉ lưu thứ UI cần; không lưu quota (KN-12).
+ * Một mục của drive (thư mục hoặc tệp) đã đồng bộ về máy (DB-01). Chỉ lưu thứ UI cần; dung lượng drive nằm ở [AccountQuotaEntity] (TA-13).
  *
  * **`id` và `parentId` có tiền tố tài khoản** (`<drive id>|<id Graph>`, `ItemKey` ở domain, ADR-0030): id Graph chỉ duy nhất trong một
  * drive. [accountId] là drive id (cùng giá trị với tiền tố) để lọc theo phạm vi xem bằng chỉ mục thay vì so chuỗi.

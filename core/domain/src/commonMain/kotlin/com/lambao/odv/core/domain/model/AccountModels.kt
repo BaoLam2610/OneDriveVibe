@@ -4,11 +4,13 @@ import com.lambao.odv.core.common.error.AppError
 
 /**
  * Trạng thái của một tài khoản cho hàng tài khoản ở Cài đặt (AC9): thời điểm đồng bộ gần nhất, đang quét lần đầu (kèm số mục), và
- * có lỗi hay không (TA-10). Không chứa Client Secret.
+ * có lỗi hay không (TA-10), và dung lượng OneDrive (TA-13). Không chứa Client Secret.
  */
 data class AccountStatus(
     val account: Account,
     val sync: SyncState,
+    /** Dung lượng ở lần đồng bộ thành công gần nhất; null khi chưa biết (TA-13). */
+    val quota: StorageQuota? = null,
 ) {
     /** Tài khoản không truy cập được (Graph `403`/`404`, TA-10). Lỗi mạng và app khóa không tính. */
     val inaccessible: Boolean

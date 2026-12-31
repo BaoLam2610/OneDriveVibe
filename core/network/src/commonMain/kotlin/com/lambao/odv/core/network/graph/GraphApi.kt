@@ -64,8 +64,8 @@ class GraphApi internal constructor(
     }
 
     /**
-     * Kiểm tra kết nối bằng config **chưa lưu**: `GET /users/{upn}/drive?$select=id,driveType,owner` (KN-07). Không xin `quota` (KN-12).
-     * `owner` để lấy tên hiển thị và email của tài khoản (TA-02).
+     * Kiểm tra kết nối bằng config **chưa lưu**: `GET /users/{upn}/drive?$select=id,driveType,owner,quota` (KN-07).
+     * `owner` để lấy tên hiển thị và email của tài khoản (TA-02); `quota` để hiện dung lượng ở Cài đặt (TA-13).
      */
     suspend fun getDrive(credentials: GraphCredentials, upn: String): AppResult<DriveDto> =
         authorizedGet(credentials.bearer()) {

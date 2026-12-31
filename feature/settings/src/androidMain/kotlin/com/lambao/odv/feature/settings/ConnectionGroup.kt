@@ -18,6 +18,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
+import com.lambao.odv.core.designsystem.component.ODVAccountQuota
+import com.lambao.odv.core.designsystem.component.ODVAccountQuotaTone
 import com.lambao.odv.core.designsystem.component.ODVAccountSettingsRow
 import com.lambao.odv.core.designsystem.component.ODVAddAccountRow
 import com.lambao.odv.core.designsystem.component.ODVBanner
@@ -34,12 +36,15 @@ import com.lambao.odv.core.designsystem.component.ODVSettingsGroup
 import com.lambao.odv.core.designsystem.component.ODVSettingsInfoRow
 import com.lambao.odv.core.designsystem.component.ODVTextField
 import com.lambao.odv.core.designsystem.component.ODVValueRow
+import com.lambao.odv.core.designsystem.format.odvFormatFileSize
 import com.lambao.odv.core.designsystem.icon.ODVIcon
 import com.lambao.odv.core.designsystem.odvLocale
 import com.lambao.odv.core.designsystem.theme.ODVTheme
 import com.lambao.odv.core.domain.model.AccountScope
 import com.lambao.odv.core.domain.model.AccountStatus
 import com.lambao.odv.core.domain.model.ConnectionInfo
+import com.lambao.odv.core.domain.model.StorageLevel
+import com.lambao.odv.core.domain.model.StorageQuota
 import com.lambao.odv.core.domain.model.SyncPhase
 import java.text.NumberFormat
 import com.lambao.odv.core.domain.model.SecretExpiryNotice
@@ -50,7 +55,7 @@ import java.util.Locale
 
 /**
  * Nhóm "Tài khoản và kết nối" (CD-04 đến CD-06, AC9; thiet-ke-ui.md mục 4.9, 5.4; TA-03, TA-08, TA-09). Thứ tự: hàng "Đang xem" (mở sheet
- * Chọn tài khoản), các hàng tài khoản (trạng thái đồng bộ riêng, nút xóa trừ tài khoản đang xem), "Thêm tài khoản", rồi phần **dùng chung**
+ * Chọn tài khoản), các hàng tài khoản (trạng thái đồng bộ riêng, dung lượng TA-13, nút xóa trừ tài khoản đang xem), "Thêm tài khoản", rồi phần **dùng chung**
  * (Tenant ID, Client ID), Cập nhật Client Secret, Ngày hết hạn secret và Ngắt kết nối. Cập nhật secret mở form riêng (đi qua P1 nếu bảo vệ
  * đang bật), ngày hết hạn mở sheet S4, ngắt kết nối hỏi hai bước.
  */
@@ -83,6 +88,8 @@ internal fun ConnectionGroup(info: ConnectionInfo, state: SettingsState, onInten
                     statusLine = accountStatusLine(status, locale),
                     statusIsError = status.inaccessible,
                     currentBadge = if (isCurrent) stringResource(R.string.settings_account_current_badge) else null,
+                    // Tài khoản không truy cập được: số cũ không còn đáng tin nên ẩn (TA-13).
+                    quota = status.quota?.takeUnless { status.inaccessible }?.let { accountQuota(it, locale) },
                     removeContentDescription = stringResource(R.string.settings_account_remove, status.account.email),
                     onRemove = if (canRemove) ({ onIntent(SettingsIntent.AskRemoveAccount(status.account.id)) }) else null,
                     onClick = { onIntent(SettingsIntent.AskRemoveAccount(status.account.id)) },
@@ -146,6 +153,38 @@ private fun accountStatusLine(status: AccountStatus, locale: Locale): String {
         lastSyncedAt == null -> stringResource(R.string.settings_account_never_synced)
         else -> stringResource(R.string.settings_account_synced_at, formatSyncedAt(lastSyncedAt, locale))
     }
+}
+
+/** Dung lượng OneDrive của tài khoản (TA-13): "Đã dùng 420 GB / 1 TB", hoặc kèm nhãn khi sắp hết, đã hết, vượt mức. Số theo ngôn ngữ (CD-10). */
+@Composable
+private fun accountQuota(quota: StorageQuota, locale: Locale): ODVAccountQuota {
+    val tag = locale.toLanguageTag()
+    val used = odvFormatFileSize(quota.usedBytes, tag)
+    val total = odvFormatFileSize(quota.totalBytes, tag)
+    val label = when (quota.level) {
+        StorageLevel.Normal -> null
+        StorageLevel.NearlyFull -> stringResource(R.string.settings_quota_nearly_full)
+        StorageLevel.Full -> stringResource(R.string.settings_quota_full)
+        StorageLevel.Exceeded -> stringResource(R.string.settings_quota_exceeded, odvFormatFileSize(quota.overBytes, tag))
+    }
+    return ODVAccountQuota(
+        text = if (label == null) {
+            stringResource(R.string.settings_quota_used, used, total)
+        } else {
+            stringResource(R.string.settings_quota_with_label, label, used, total)
+        },
+        description = if (label == null) {
+            stringResource(R.string.settings_quota_used_description, used, total)
+        } else {
+            stringResource(R.string.settings_quota_with_label_description, label, used, total)
+        },
+        fraction = quota.fraction,
+        tone = when (quota.level) {
+            StorageLevel.Normal -> ODVAccountQuotaTone.Normal
+            StorageLevel.NearlyFull -> ODVAccountQuotaTone.Warning
+            StorageLevel.Full, StorageLevel.Exceeded -> ODVAccountQuotaTone.Danger
+        },
+    )
 }
 
 /** "14:05, 12/10/2026" (vi) hoặc "2:05 PM, 10/12/2026" (en): giờ rồi ngày, theo quy ước của ngôn ngữ (CD-10). */

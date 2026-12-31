@@ -82,8 +82,8 @@ abstract class DriveDao {
     @Query("SELECT * FROM sync_state")
     abstract suspend fun getSyncStates(): List<SyncStateEntity>
 
-    /** Mọi tài khoản còn dữ liệu đồng bộ (mục hoặc trạng thái). Dùng để tìm dữ liệu mồ côi của tài khoản đã bị gỡ khỏi config (TA-08). */
-    @Query("SELECT accountId FROM drive_item UNION SELECT accountId FROM sync_state")
+    /** Mọi tài khoản còn dữ liệu đồng bộ (mục, trạng thái hoặc dung lượng). Dùng để tìm dữ liệu mồ côi của tài khoản đã bị gỡ khỏi config (TA-08). */
+    @Query("SELECT accountId FROM drive_item UNION SELECT accountId FROM sync_state UNION SELECT accountId FROM account_quota")
     abstract suspend fun getAccountIdsWithData(): List<String>
 
     /**
@@ -121,6 +121,13 @@ abstract class DriveDao {
     @Upsert
     abstract suspend fun upsertSyncState(state: SyncStateEntity)
 
+    /** Dung lượng OneDrive của mọi tài khoản đã biết (TA-13). */
+    @Query("SELECT * FROM account_quota")
+    abstract fun observeQuotas(): Flow<List<AccountQuotaEntity>>
+
+    @Upsert
+    abstract suspend fun upsertQuota(quota: AccountQuotaEntity)
+
     @Query("DELETE FROM drive_item WHERE id IN (:ids)")
     abstract suspend fun deleteItems(ids: List<String>)
 
@@ -145,6 +152,12 @@ abstract class DriveDao {
 
     @Query("DELETE FROM sync_state WHERE accountId = :accountId")
     abstract suspend fun deleteSyncStateOf(accountId: String)
+
+    @Query("DELETE FROM account_quota")
+    abstract suspend fun deleteAllQuotas()
+
+    @Query("DELETE FROM account_quota WHERE accountId = :accountId")
+    abstract suspend fun deleteQuotaOf(accountId: String)
 
     /**
      * Ghi một trang delta nguyên tử: thêm/sửa [upserts], xóa [deletedIds] cùng toàn bộ cây con của chúng (DS-06), rồi
@@ -171,13 +184,15 @@ abstract class DriveDao {
     open suspend fun clearAll() {
         deleteAllItems()
         deleteSyncState()
+        deleteAllQuotas()
     }
 
-    /** Xóa dữ liệu đồng bộ của một tài khoản (xóa tài khoản khỏi app, TA-08): mục và trạng thái đồng bộ, cùng một transaction. */
+    /** Xóa dữ liệu đồng bộ của một tài khoản (xóa tài khoản khỏi app, TA-08): mục, trạng thái đồng bộ và dung lượng, cùng một transaction. */
     @Transaction
     open suspend fun clearAccount(accountId: String) {
         deleteItemsOf(accountId)
         deleteSyncStateOf(accountId)
+        deleteQuotaOf(accountId)
     }
 
     /** Xóa [rootIds] và mọi hậu duệ. Graph thường báo xóa từng con, nhưng không bảo đảm nên tự duyệt theo từng tầng. */

@@ -4,8 +4,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Chỉ dùng để xác nhận drive tồn tại (KN-08). Không có `quota`: app không đọc, không lưu, không hiển thị dung lượng
- * (KN-12), nên `used > total` (`state = exceeded`) không ảnh hưởng gì.
+ * Xác nhận drive tồn tại (KN-08), tên và email của chủ drive (TA-02), dung lượng (TA-13). [quota] chỉ để hiển thị ở Cài đặt (KN-12):
+ * `used > total` là hợp lệ và không ảnh hưởng đến kết nối hay thao tác nào.
  */
 @Serializable
 data class DriveDto(
@@ -13,6 +13,14 @@ data class DriveDto(
     val driveType: String? = null,
     /** Chủ drive: tên hiển thị và email của tài khoản (TA-02). Thiếu hoặc rỗng thì app dùng phần trước `@` của UPN. */
     val owner: DriveOwnerDto? = null,
+    val quota: DriveQuotaDto? = null,
+)
+
+/** Dung lượng của drive, byte. Mọi trường đều có thể thiếu; `total` có thể bằng 0 và `used` có thể lớn hơn `total`. */
+@Serializable
+data class DriveQuotaDto(
+    val used: Long? = null,
+    val total: Long? = null,
 )
 
 @Serializable

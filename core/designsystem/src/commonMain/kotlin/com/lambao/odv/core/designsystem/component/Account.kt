@@ -18,6 +18,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -177,10 +178,39 @@ fun ODVAccountPickerRow(
     }
 }
 
+/** Tông của [ODVAccountQuota]: bình thường, sắp hết (cảnh báo), hết hoặc vượt mức (lỗi). */
+enum class ODVAccountQuotaTone { Normal, Warning, Danger }
+
+/**
+ * Dung lượng của một tài khoản trong [ODVAccountSettingsRow] (mục 4.9, TA-13). [text] luôn nói rõ trạng thái, không chỉ dựa vào màu;
+ * [description] là câu TalkBack đọc thay cho [text]. [fraction] lớn hơn 1 (vượt mức) thì thanh đầy.
+ */
+@Immutable
+data class ODVAccountQuota(val text: String, val description: String, val fraction: Float, val tone: ODVAccountQuotaTone)
+
+@Composable
+private fun AccountQuotaBar(quota: ODVAccountQuota) {
+    val colors = ODVTheme.colors
+    val normal = quota.tone == ODVAccountQuotaTone.Normal
+    val accent = when (quota.tone) {
+        ODVAccountQuotaTone.Normal -> colors.voltText
+        ODVAccountQuotaTone.Warning -> colors.warning
+        ODVAccountQuotaTone.Danger -> colors.danger
+    }
+    // Thanh và chữ nói cùng một điều: TalkBack chỉ đọc một câu.
+    Column(
+        modifier = Modifier.padding(top = 4.dp).clearAndSetSemantics { contentDescription = quota.description },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        ODVProgressBar(quota.fraction, colors = ODVProgressColors(colors.surface2, accent))
+        Text(quota.text, style = ODVTheme.typography.caption, color = if (normal) colors.inkMuted else accent)
+    }
+}
+
 /**
  * Hàng tài khoản ở Cài đặt (mục 4.9, AC9, TA-03, TA-08): avatar 40; dòng 1 tên `body-strong` kèm viên [currentBadge] ("Đang xem") ngay cạnh
  * tên khi là tài khoản đang xem; dòng 2 email `caption` cắt giữa; dòng 3 [statusLine] `caption` ("Đồng bộ lúc…", "Đang lập chỉ mục…") hoặc
- * lỗi (`danger`, kèm icon `alert`) khi [statusIsError].
+ * lỗi (`danger`, kèm icon `alert`) khi [statusIsError]; cuối cùng là thanh dung lượng [quota] nếu có (TA-13).
  *
  * [onRemove] khác null thì có nút xóa (IconButton 48, `trash` `ink-muted`) ở cuối hàng; nút hoặc cả hàng ([onClick]) mở hộp thoại xóa. Tài
  * khoản đang xem và trường hợp chỉ có một tài khoản không có nút xóa (TA-08): truyền `onRemove = null`. Có [onRemove] thì
@@ -194,6 +224,7 @@ fun ODVAccountSettingsRow(
     modifier: Modifier = Modifier,
     statusIsError: Boolean = false,
     currentBadge: String? = null,
+    quota: ODVAccountQuota? = null,
     removeContentDescription: String? = null,
     onRemove: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
@@ -242,6 +273,7 @@ fun ODVAccountSettingsRow(
             } else {
                 Text(statusLine, style = type.caption, color = colors.inkMuted)
             }
+            if (quota != null) AccountQuotaBar(quota)
         }
         if (onRemove != null) {
             ODVIconButton(

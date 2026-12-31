@@ -92,7 +92,7 @@ Response `quota` gồm `total`, `used`, `remaining`, `deleted`, `state` (đơn v
 
 > Request `GET /users/{upn}/drive?$select=id,driveType,quota` phù hợp để **kiểm tra kết nối**: thành công nghĩa là token hợp lệ, đã có quyền và drive tồn tại.
 
-> **Nhiều tài khoản (2026-10-12, ADR-0030, đặc tả TA-02):** app gọi `GET /users/{upn}/drive?$select=id,driveType,owner` (không xin `quota`, KN-12). `id` là **drive id**, dùng làm `accountId` trong CSDL. `owner.user.displayName` và `owner.user.email` dùng làm tên hiển thị và email của tài khoản. **Đã kiểm chứng với token app-only (2026-10-12):** response có `owner.user.displayName` và `email`. Vẫn giữ dự phòng: nếu `owner` hoặc các trường con thiếu thì app dùng phần trước `@` của UPN làm tên và UPN làm email. Chưa ghi response mẫu vào `onedrive-graph-responses.md`. Một token dùng chung cho mọi UPN trong cùng tenant (token app-only đọc được drive của mọi người dùng đã cấp `Files.Read.All`).
+> **Nhiều tài khoản (2026-10-12, ADR-0030, đặc tả TA-02):** app gọi `GET /users/{upn}/drive?$select=id,driveType,owner,quota` (`quota` thêm 2026-12-31, chỉ để hiển thị, KN-12, TA-13). `id` là **drive id**, dùng làm `accountId` trong CSDL. `owner.user.displayName` và `owner.user.email` dùng làm tên hiển thị và email của tài khoản. **Đã kiểm chứng với token app-only (2026-10-12):** response có `owner.user.displayName` và `email`. Vẫn giữ dự phòng: nếu `owner` hoặc các trường con thiếu thì app dùng phần trước `@` của UPN làm tên và UPN làm email. Chưa ghi response mẫu vào `onedrive-graph-responses.md`. Một token dùng chung cho mọi UPN trong cùng tenant (token app-only đọc được drive của mọi người dùng đã cấp `Files.Read.All`).
 
 **Lưu ý về `quota`**
 
@@ -104,7 +104,7 @@ Response `quota` gồm `total`, `used`, `remaining`, `deleted`, `state` (đơn v
 
   Ở ví dụ trên `total` đúng 10 GiB nhưng `used` ≈ 274,8 GB. Cũng đã có người gặp `used` ≈ 3,4 TB so với `total` ≈ 3 TB ở một dự án OneDrive client khác.
 - **`total` không nhất thiết bằng hạn mức hiển thị ở admin center hay hạn mức theo license.** Hạn mức của OneDrive for Business gắn với site cá nhân (`-my.sharepoint.com`) của user và có thể bị đặt thấp hơn hoặc chênh với con số bạn thấy ở nơi khác (mặc định thường 1 TB, admin có thể nâng lên, tối đa 5 TB). Để đối chiếu, kiểm tra Storage limit của site trong SharePoint admin center hoặc `Get-SPOSite ... | Select StorageQuota, StorageUsageCurrent`.
-- **Không dùng quota để quyết định logic.** App chỉ đọc nên `exceeded` không chặn duyệt, phát hay tải tệp; chỉ dùng `quota` để hiển thị theo KN-12 của đặc tả nghiệp vụ, và phải chịu được trường thiếu, `total = 0` hay `used > total`.
+- **Không dùng quota để quyết định logic.** App chỉ đọc nên `exceeded` không chặn duyệt, phát hay tải tệp; chỉ dùng `quota` để hiển thị theo KN-12 và TA-13 của đặc tả nghiệp vụ, và phải chịu được trường thiếu, `total = 0` hay `used > total`.
 - Mã `507 quotaLimitReached` (mục 9.2) chỉ phát sinh khi **ghi**, không xuất hiện ở luồng đọc của app.
 
 ---

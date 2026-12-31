@@ -8,9 +8,9 @@ internal object GraphConstants {
 
     /**
      * Kiểm tra kết nối (KN-07, TA-07): drive tồn tại, drive id (khóa tài khoản, ADR-0030) và chủ drive để hiện tên và email (TA-02).
-     * Không xin `quota` (KN-12).
+     * `quota` là dung lượng OneDrive của tài khoản, chỉ để hiển thị ở Cài đặt (KN-12, TA-13).
      */
-    const val DRIVE_SELECT = "id,driveType,owner"
+    const val DRIVE_SELECT = "id,driveType,owner,quota"
     const val ITEM_INFO_SELECT = "id,name,image,photo,fileSystemInfo"
     const val DOWNLOAD_CHUNK_BYTES = 64 * 1024
     const val CHILDREN_SELECT = "id,name,size,folder,file,video,package"

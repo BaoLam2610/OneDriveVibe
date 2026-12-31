@@ -9,6 +9,7 @@ import com.lambao.odv.core.domain.model.Account
 import com.lambao.odv.core.domain.model.AccountScope
 import com.lambao.odv.core.domain.model.AddAccountOutcome
 import com.lambao.odv.core.domain.model.RemoveAccountOutcome
+import com.lambao.odv.core.domain.model.StorageQuota
 import com.lambao.odv.core.domain.repository.AccountRepository
 import com.lambao.odv.core.domain.settings.BrowserPreferences
 import kotlinx.coroutines.CancellationException
@@ -58,6 +59,10 @@ internal class AccountRepositoryImpl(
         stored is AccountScope.One && accounts.any { it.id == stored.accountId } -> stored
         else -> AccountScope.One(accounts.first().id)
     }
+
+    override fun observeQuotas(): Flow<Map<String, StorageQuota>> = dao.observeQuotas().map { rows ->
+        buildMap { rows.forEach { row -> StorageQuota.of(row.usedBytes, row.totalBytes)?.let { put(row.accountId, it) } } }
+    }.distinctUntilChanged()
 
     override suspend fun setScope(scope: AccountScope) = prefs.setAccountScope(scope)
 

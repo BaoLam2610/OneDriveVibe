@@ -133,6 +133,14 @@
     <string name="settings_account_never_synced">Not synced yet</string>
     <string name="settings_account_indexing">Indexing, %1$s items scanned</string>
     <string name="settings_account_inaccessible">Can\'t access this account</string>
+    <!-- TA-13 -->
+    <string name="settings_quota_used">%1$s / %2$s used</string>
+    <string name="settings_quota_nearly_full">Almost full</string>
+    <string name="settings_quota_full">Storage full</string>
+    <string name="settings_quota_exceeded">%1$s over limit</string>
+    <string name="settings_quota_with_label">%1$s · %2$s / %3$s</string>
+    <string name="settings_quota_used_description">%1$s of %2$s used</string>
+    <string name="settings_quota_with_label_description">%1$s, %2$s of %3$s used</string>
     <string name="settings_account_remove">Remove %1$s from the app</string>
     <string name="settings_account_add">Add account</string>
     <string name="settings_shared_caption">Shared by all accounts</string>
