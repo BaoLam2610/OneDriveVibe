@@ -9,9 +9,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.res.stringResource
 import com.lambao.odv.core.designsystem.component.ODVViewerNextUpCard
 import kotlin.math.ceil
+import kotlinx.coroutines.withContext
+
+/**
+ * Vòng đếm luôn chạy theo thời gian thật. Mặc định `animateTo` nhân thời lượng với hệ số hiệu ứng của hệ thống: tắt hiệu ứng (hệ số 0)
+ * thì 5 giây xong ngay lập tức, video lỗi bị bỏ qua trước khi kịp đọc thẻ lỗi (VD-15); hệ số khác 1 thì đếm nhanh hoặc chậm hơn.
+ */
+private object RealTimeMotionScale : MotionDurationScale {
+    override val scaleFactor: Float = 1f
+}
 
 /**
  * Thẻ "Tiếp theo sau 5 giây" của Tự phát tiếp và Lặp danh sách (VD-13, V8): vòng đếm 5 giây đầy dần tuyến tính, hết thì gọi
@@ -30,7 +40,9 @@ internal fun NextUpCard(
     LaunchedEffect(Unit) {
         // Log để lần ra trường hợp hết 5 giây mà không chuyển video: có "bắt đầu" mà không có "hết giờ" là thẻ bị gỡ giữa chừng.
         playerLog.i { "[UI] đếm ngược: bắt đầu" }
-        progress.animateTo(1f, tween(PlayerConstants.AUTOPLAY_COUNTDOWN_MS, easing = LinearEasing))
+        withContext(RealTimeMotionScale) {
+            progress.animateTo(1f, tween(PlayerConstants.AUTOPLAY_COUNTDOWN_MS, easing = LinearEasing))
+        }
         playerLog.i { "[UI] đếm ngược: hết giờ" }
         finished()
     }
